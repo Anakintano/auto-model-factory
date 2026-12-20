@@ -252,7 +252,10 @@ function ExperimentTable({ experiments, onSelect }) {
         <button className="table-row" key={experiment.id} onClick={() => onSelect(experiment.id)}>
           <div className="experiment-name"><div className="experiment-icon"><Zap size={15} /></div><div><strong>{experiment.name}</strong><small>{experiment.task_type}</small></div></div>
           <StatusBadge status={experiment.status} />
-          <div className="progress"><div><i style={{ width: `${experiment.progress}%` }} /></div><span>{experiment.progress}%</span></div>
+          <div className="progress">
+            <div className="progress-track" aria-hidden="true"><i style={{ width: `${experiment.progress}%` }} /></div>
+            <span>{experiment.progress}%<span className="progress-completion-label"> complete</span></span>
+          </div>
           <ArrowUpRight size={15} />
         </button>
       ))}
