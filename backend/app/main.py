@@ -97,6 +97,8 @@ async def upload_dataset(file: UploadFile = File(...), name: str = Form("")):
 
     try:
         frame = pd.read_csv(path)
+    except UnicodeDecodeError as exc:
+        raise HTTPException(400, "Save the CSV with UTF-8 encoding and upload it again.") from exc
     except Exception as exc:
         raise HTTPException(400, f"Could not read CSV: {exc}") from exc
 
