@@ -1,4 +1,5 @@
 import json
+import math
 import os
 import threading
 import time
@@ -275,6 +276,11 @@ def train_experiment(experiment_id: int):
                 metric_name = "F1 macro"
             else:
                 metric_value = r2_score(y_test, predictions)
+                if not math.isfinite(metric_value):
+                    raise ValueError(
+                        "R² is not finite for this holdout. "
+                        "Choose a test split with more target variation or check the target values."
+                    )
                 metric_name = "R2"
 
             artifact_path = f"artifacts/experiment-{experiment_id}-{index}.joblib"
