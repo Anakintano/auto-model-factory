@@ -1,0 +1,9 @@
+.run-details .feature-importance { margin-top: .45rem; }
+.run-details .feature-importance > summary { cursor: pointer; color: #4f5bd5; }
+.run-details .feature-importance table { width: 100%; border-collapse: collapse; }
+.run-details .feature-importance th, .run-details .feature-importance td {
+  padding: .35rem .25rem;
+  border-bottom: 1px solid #e8ecf2;
+  text-align: left;
+}
+.run-details .feature-importance meter { width: 4rem; vertical-align: middle; margin-inline-end: .35rem; }

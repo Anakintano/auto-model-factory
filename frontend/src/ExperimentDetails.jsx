@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import FeatureImportance from "./FeatureImportance";
 import "./experiment-details.css";
 
 const isTraining = (status) => status === "queued" || status === "running";
@@ -58,6 +59,7 @@ export default function ExperimentDetails({ id, onClose }) {
                 {run.artifact_path && Number.isSafeInteger(run.id) && run.id > 0
                   ? <a href={`/api/runs/${run.id}/download`} download aria-label={`Download ${run.model_name}`}>Download model</a>
                   : <span>No artifact available</span>}
+                <FeatureImportance modelName={run.model_name} serialized={run.feature_importance_json} />
               </li>
             ))}</ol>
           </>
