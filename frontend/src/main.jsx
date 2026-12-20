@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Activity,
@@ -28,6 +28,8 @@ function App() {
   const [selected, setSelected] = useState(null);
   const [tab, setTab] = useState("overview");
   const [modal, setModal] = useState(null);
+  const modalForm = useRef(null);
+  const modalOpener = useRef(null);
   const [toast, setToast] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -47,6 +49,28 @@ function App() {
     const timer = setTimeout(() => setToast(""), 3000);
     return () => clearTimeout(timer);
   }, [toast]);
+
+  useEffect(() => {
+    if (modal) {
+      modalForm.current?.elements.namedItem("name")?.focus();
+    } else {
+      const opener = modalOpener.current;
+      modalOpener.current = null;
+      if (opener?.isConnected) opener.focus();
+    }
+  }, [modal]);
+
+  function openFormModal(nextModal, opener) {
+    modalOpener.current = opener;
+    setModal(nextModal);
+  }
+
+  function closeOnEscape(event) {
+    if (event.key === "Escape" && !event.defaultPrevented && !event.isComposing) {
+      event.preventDefault();
+      setModal(null);
+    }
+  }
 
   const activeExperiment = useMemo(
     () => dashboard.experiments.find((item) => item.id === selected) || dashboard.experiments[0],
@@ -108,7 +132,7 @@ function App() {
 
   return (
     <div className="app-shell">
-      <aside className="sidebar">
+      <aside className="sidebar" inert={Boolean(modal)}>
         <div className="brand">
           <div className="brand-mark"><Sparkles size={18} /></div>
           <span>Model Factory</span>
@@ -116,7 +140,7 @@ function App() {
 
         <nav>
           <button className="nav-item active"><Boxes size={18} /><span>Workspace</span></button>
-          <button className="nav-item" onClick={() => setModal("dataset")}><Database size={18} /><span>Datasets</span><b>{dashboard.datasets.length}</b></button>
+          <button className="nav-item" onClick={(event) => openFormModal("dataset", event.currentTarget)}><Database size={18} /><span>Datasets</span><b>{dashboard.datasets.length}</b></button>
           <button className="nav-item" onClick={() => setTab("runs")}><Activity size={18} /><span>Experiments</span></button>
           <button className="nav-item"><Layers3 size={18} /><span>Models</span></button>
         </nav>
@@ -134,7 +158,7 @@ function App() {
         </div>
       </aside>
 
-      <main>
+      <main inert={Boolean(modal)}>
         <header className="topbar">
           <div>
             <div className="breadcrumb">Workspace <span>/</span> Overview</div>
@@ -142,7 +166,7 @@ function App() {
           </div>
           <div className="header-actions">
             <button className="icon-button" aria-label="Search"><Search size={18} /></button>
-            <button className="primary" onClick={() => setModal("experiment")}><Plus size={17} /> New experiment</button>
+            <button className="primary" onClick={(event) => openFormModal("experiment", event.currentTarget)}><Plus size={17} /> New experiment</button>
           </div>
         </header>
 
@@ -160,8 +184,8 @@ function App() {
               <h2>Turn data into <em>production-ready</em> models.</h2>
               <p>Configure an experiment, train a benchmark suite, and export the best performing model.</p>
               <div className="hero-actions">
-                <button className="primary" onClick={() => setModal("dataset")}><Upload size={17} /> Upload dataset</button>
-                <button className="secondary" onClick={() => setModal("experiment")}>Launch experiment <ArrowUpRight size={16} /></button>
+                <button className="primary" onClick={(event) => openFormModal("dataset", event.currentTarget)}><Upload size={17} /> Upload dataset</button>
+                <button className="secondary" onClick={(event) => openFormModal("experiment", event.currentTarget)}>Launch experiment <ArrowUpRight size={16} /></button>
               </div>
             </div>
             <div className="visual">
@@ -192,7 +216,7 @@ function App() {
             <div className="panel dataset-panel">
               <div className="panel-head">
                 <div><h3>Datasets</h3><p>Your uploaded data</p></div>
-                <button className="icon-button small" onClick={() => setModal("dataset")}><Plus size={16} /></button>
+                <button className="icon-button small" onClick={(event) => openFormModal("dataset", event.currentTarget)}><Plus size={16} /></button>
               </div>
               <DatasetList datasets={dashboard.datasets} />
             </div>
@@ -201,8 +225,8 @@ function App() {
       </main>
 
       {modal === "dataset" && (
-        <div className="modal-backdrop" role="dialog" aria-labelledby="upload-dataset-title" onMouseDown={(event) => event.target === event.currentTarget && setModal(null)}>
-          <form className="modal" onSubmit={uploadDataset}>
+        <div className="modal-backdrop" role="dialog" onKeyDown={closeOnEscape} aria-labelledby="upload-dataset-title" onMouseDown={(event) => event.target === event.currentTarget && setModal(null)}>
+          <form ref={modalForm} className="modal" onSubmit={uploadDataset}>
             <div className="modal-head"><div><span>DATA SOURCE</span><h2 id="upload-dataset-title">Upload a dataset</h2></div><button type="button" aria-label="Close upload dialog" onClick={() => setModal(null)}>×</button></div>
             <label>Dataset name<input name="name" placeholder="Customer churn" /></label>
             <label>CSV file<input name="file" type="file" accept=".csv" required /></label>
@@ -212,8 +236,8 @@ function App() {
       )}
 
       {modal === "experiment" && (
-        <div className="modal-backdrop" role="dialog" aria-labelledby="create-experiment-title" onMouseDown={(event) => event.target === event.currentTarget && setModal(null)}>
-          <form className="modal" onSubmit={launchExperiment}>
+        <div className="modal-backdrop" role="dialog" onKeyDown={closeOnEscape} aria-labelledby="create-experiment-title" onMouseDown={(event) => event.target === event.currentTarget && setModal(null)}>
+          <form ref={modalForm} className="modal" onSubmit={launchExperiment}>
             <div className="modal-head"><div><span>NEW TRAINING RUN</span><h2 id="create-experiment-title">Create experiment</h2></div><button type="button" aria-label="Close experiment dialog" onClick={() => setModal(null)}>×</button></div>
             <label>Experiment name<input name="name" placeholder="Churn benchmark" required /></label>
             <label>Dataset<select name="dataset_id" required><option value="">Select dataset</option>{dashboard.datasets.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
