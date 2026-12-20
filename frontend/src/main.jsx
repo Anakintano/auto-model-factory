@@ -249,7 +249,15 @@ function App() {
         </div>
       )}
 
-      {selected !== null && <ExperimentDetails key={selected} id={selected} onClose={() => setSelected(null)} onUseSettings={reuseExperimentSettings} />}
+      {selected !== null && (
+        <ExperimentDetails
+          key={selected}
+          id={selected}
+          onClose={() => setSelected(null)}
+          onUseSettings={reuseExperimentSettings}
+          getDatasetName={(datasetId) => dashboard.datasets.find(({ id }) => id === datasetId)?.name}
+        />
+      )}
       {toast && <div className="toast">{toast}</div>}
     </div>
   );

@@ -14,7 +14,7 @@ function byShortestTime(first, second) {
   return a === b ? 0 : (a ?? Infinity) - (b ?? Infinity);
 }
 
-export default function ExperimentDetails({ id, onClose, onUseSettings }) {
+export default function ExperimentDetails({ id, onClose, onUseSettings, getDatasetName }) {
   const dialog = useRef(null);
   const [experiment, setExperiment] = useState(null);
   const [error, setError] = useState("");
@@ -53,7 +53,11 @@ export default function ExperimentDetails({ id, onClose, onUseSettings }) {
   return (
     <dialog ref={dialog} className="run-details" aria-labelledby="run-title" onClose={onClose}>
       <header className="modal-head">
-        <div><span>EXPERIMENT RESULTS</span><h2 id="run-title">{experiment?.name || "Experiment details"}</h2></div>
+        <div>
+          <span>EXPERIMENT RESULTS</span>
+          <h2 id="run-title">{experiment?.name || "Experiment details"}</h2>
+          {experiment && <p><strong>Dataset:</strong> {getDatasetName?.(experiment.dataset_id) || "Unavailable in this workspace"}</p>}
+        </div>
         <button type="button" aria-label="Close experiment details" onClick={() => dialog.current.close()}>×</button>
       </header>
       {!experiment && !error && <p role="status">Loading results…</p>}
