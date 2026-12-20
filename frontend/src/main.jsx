@@ -135,6 +135,11 @@ function App() {
     setToast("Training started");
   }
 
+  const modelsOnly = tab === "models";
+  const visibleExperiments = modelsOnly
+    ? dashboard.experiments.filter(({ status }) => status === "completed")
+    : dashboard.experiments.slice(0, 5);
+
   return (
     <div className="app-shell">
       <aside className="sidebar">
@@ -144,10 +149,10 @@ function App() {
         </div>
 
         <nav>
-          <button className="nav-item active"><Boxes size={18} /><span>Workspace</span></button>
+          <button className={`nav-item${modelsOnly ? "" : " active"}`} aria-label="Workspace" onClick={() => setTab("overview")}><Boxes size={18} aria-hidden="true" /><span>Workspace</span></button>
           <button className="nav-item" onClick={() => setModal("dataset")}><Database size={18} /><span>Datasets</span><b>{dashboard.datasets.length}</b></button>
           <button className="nav-item" onClick={() => setTab("runs")}><Activity size={18} /><span>Experiments</span></button>
-          <button className="nav-item"><Layers3 size={18} /><span>Models</span></button>
+          <button className={`nav-item${modelsOnly ? " active" : ""}`} aria-label="Models" aria-controls="experiment-panel" aria-current={modelsOnly ? "page" : undefined} onClick={() => setTab("models")}><Layers3 size={18} aria-hidden="true" /><span>Models</span></button>
         </nav>
 
         <div className="sidebar-bottom">
@@ -166,7 +171,7 @@ function App() {
       <main>
         <header className="topbar">
           <div>
-            <div className="breadcrumb">Workspace <span>/</span> Overview</div>
+            <div className="breadcrumb">Workspace <span>/</span> {modelsOnly ? "Models" : "Overview"}</div>
             <h1>Good morning</h1>
           </div>
           <div className="header-actions">
@@ -183,7 +188,7 @@ function App() {
             <StatCard label="Completed" value={dashboard.completedExperiments} icon={<Zap />} tone="amber" />
           </section>
 
-          <section className="panel hero-panel">
+          {!modelsOnly && <section className="panel hero-panel">
             <div className="hero-copy">
               <div className="eyebrow"><span /> AUTO MODEL FACTORY</div>
               <h2>Turn data into <em>production-ready</em> models.</h2>
@@ -207,15 +212,22 @@ function App() {
                 ))}
               </div>
             </div>
-          </section>
+          </section>}
 
           <section className="lower-grid">
-            <div className="panel experiments-panel">
+            <div id="experiment-panel" className="panel experiments-panel">
               <div className="panel-head">
-                <div><h3 ref={experimentsHeading} tabIndex={-1}>Recent experiments</h3><p>Latest training runs</p></div>
-                <button className="text-button" onClick={() => setTab("runs")}>View all <ArrowUpRight size={14} /></button>
+                <div>
+                  <h3 ref={experimentsHeading} tabIndex={-1}>{modelsOnly ? "Models from completed experiments" : "Recent experiments"}</h3>
+                  <p>{modelsOnly ? "Open a result to see fitted models and available downloads." : "Latest training runs"}</p>
+                </div>
+                {modelsOnly ? (
+                  <button type="button" className="text-button" onClick={() => setTab("overview")}>Back to experiments</button>
+                ) : (
+                  <button className="text-button" onClick={() => setTab("runs")}>View all <ArrowUpRight size={14} /></button>
+                )}
               </div>
-              <ExperimentTable experiments={dashboard.experiments} onSelect={openExperiment} />
+              <ExperimentTable experiments={visibleExperiments} onSelect={openExperiment} modelsOnly={modelsOnly} />
             </div>
 
             <div className="panel dataset-panel">
@@ -284,14 +296,20 @@ function StatCard({ label, value, icon, tone }) {
   );
 }
 
-function ExperimentTable({ experiments, onSelect }) {
+function ExperimentTable({ experiments, onSelect, modelsOnly }) {
   if (!experiments.length) {
-    return <div className="empty-state"><Activity size={24} /><strong>No experiments yet</strong><span>Launch your first training run.</span></div>;
+    return (
+      <div className="empty-state">
+        <Activity size={24} />
+        <strong>{modelsOnly ? "No completed experiments yet" : "No experiments yet"}</strong>
+        <span>{modelsOnly ? "Finish a training run to see its fitted models here." : "Launch your first training run."}</span>
+      </div>
+    );
   }
   return (
     <div className="experiment-table">
       <div className="table-head"><span>Experiment</span><span>Status</span><span>Progress</span><span /></div>
-      {experiments.slice(0, 5).map((experiment) => (
+      {experiments.map((experiment) => (
         <button className="table-row" key={experiment.id} onClick={(event) => onSelect(experiment.id, event.currentTarget)}>
           <div className="experiment-name"><div className="experiment-icon"><Zap size={15} /></div><div><strong>{experiment.name}</strong><small>{experiment.task_type}</small></div></div>
           <StatusBadge status={experiment.status} />
