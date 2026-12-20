@@ -175,17 +175,22 @@ def create_experiment(request: ExperimentRequest):
 def list_experiments():
     with SessionLocal() as db:
         experiments = db.scalars(select(Experiment).order_by(Experiment.created_at.desc())).all()
-        output = []
-        for experiment in experiments:
-            runs = db.scalars(
-                select(ModelRun)
-                .where(ModelRun.experiment_id == experiment.id)
-                .order_by(ModelRun.metric_value.desc())
-            ).all()
-            item = serialize_row(experiment)
-            item["runs"] = [serialize_row(run) for run in runs]
-            output.append(item)
-        return output
+        if not experiments:
+            return []
+
+        run_query = (
+            select(ModelRun)
+            .where(ModelRun.experiment_id.in_(select(Experiment.id)))
+            .order_by(ModelRun.experiment_id, ModelRun.metric_value.desc(), ModelRun.id)
+        )
+        runs_by_experiment = {}
+        for run in db.scalars(run_query):
+            runs_by_experiment.setdefault(run.experiment_id, []).append(serialize_row(run))
+
+        return [
+            {**serialize_row(experiment), "runs": runs_by_experiment.get(experiment.id, [])}
+            for experiment in experiments
+        ]
 
 
 @app.get("/api/experiments/{experiment_id}")
