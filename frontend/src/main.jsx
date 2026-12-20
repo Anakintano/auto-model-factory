@@ -201,9 +201,9 @@ function App() {
       </main>
 
       {modal === "dataset" && (
-        <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setModal(null)}>
+        <div className="modal-backdrop" role="dialog" aria-labelledby="upload-dataset-title" onMouseDown={(event) => event.target === event.currentTarget && setModal(null)}>
           <form className="modal" onSubmit={uploadDataset}>
-            <div className="modal-head"><div><span>DATA SOURCE</span><h2>Upload a dataset</h2></div><button type="button" onClick={() => setModal(null)}>×</button></div>
+            <div className="modal-head"><div><span>DATA SOURCE</span><h2 id="upload-dataset-title">Upload a dataset</h2></div><button type="button" aria-label="Close upload dialog" onClick={() => setModal(null)}>×</button></div>
             <label>Dataset name<input name="name" placeholder="Customer churn" /></label>
             <label>CSV file<input name="file" type="file" accept=".csv" required /></label>
             <button className="primary wide" disabled={busy}>{busy ? "Uploading..." : "Upload dataset"}</button>
@@ -212,9 +212,9 @@ function App() {
       )}
 
       {modal === "experiment" && (
-        <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setModal(null)}>
+        <div className="modal-backdrop" role="dialog" aria-labelledby="create-experiment-title" onMouseDown={(event) => event.target === event.currentTarget && setModal(null)}>
           <form className="modal" onSubmit={launchExperiment}>
-            <div className="modal-head"><div><span>NEW TRAINING RUN</span><h2>Create experiment</h2></div><button type="button" onClick={() => setModal(null)}>×</button></div>
+            <div className="modal-head"><div><span>NEW TRAINING RUN</span><h2 id="create-experiment-title">Create experiment</h2></div><button type="button" aria-label="Close experiment dialog" onClick={() => setModal(null)}>×</button></div>
             <label>Experiment name<input name="name" placeholder="Churn benchmark" required /></label>
             <label>Dataset<select name="dataset_id" required><option value="">Select dataset</option>{dashboard.datasets.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
             <label>Target column<input name="target_column" placeholder="Exact CSV column name" required /></label>
