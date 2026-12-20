@@ -28,6 +28,7 @@ function App() {
   const [selected, setSelected] = useState(null);
   const [tab, setTab] = useState("overview");
   const [experimentQuery, setExperimentQuery] = useState("");
+  const [experimentStatus, setExperimentStatus] = useState("");
   const searchInput = useRef(null);
   const [modal, setModal] = useState(null);
   const [toast, setToast] = useState("");
@@ -57,12 +58,17 @@ function App() {
 
   const showAllExperiments = tab === "runs";
   const searchTerm = experimentQuery.trim().toLowerCase();
-  const visibleExperiments = searchTerm
-    ? dashboard.experiments.filter(({ name }) => name.toLowerCase().includes(searchTerm))
+  const hasFilters = Boolean(searchTerm || experimentStatus);
+  const canClearFilters = Boolean(experimentQuery || experimentStatus);
+  const visibleExperiments = hasFilters
+    ? dashboard.experiments.filter(({ name, status }) =>
+      (!searchTerm || name.toLowerCase().includes(searchTerm)) &&
+      (!experimentStatus || status === experimentStatus))
     : showAllExperiments ? dashboard.experiments : dashboard.experiments.slice(0, 5);
 
-  function clearExperimentSearch() {
+  function clearExperimentFilters() {
     setExperimentQuery("");
+    setExperimentStatus("");
     searchInput.current?.focus();
   }
 
@@ -195,8 +201,8 @@ function App() {
           <section className="lower-grid">
             <div className="panel experiments-panel">
               <div className="panel-head">
-                <div><h3>{searchTerm ? "Matching experiments" : showAllExperiments ? "All experiments" : "Recent experiments"}</h3><p>{searchTerm ? "Results from all training runs" : showAllExperiments ? "All training runs" : "Latest training runs"}</p></div>
-                {!searchTerm && dashboard.experiments.length > 5 && (
+                <div><h3>{hasFilters ? "Matching experiments" : showAllExperiments ? "All experiments" : "Recent experiments"}</h3><p>{hasFilters ? "Results from all training runs" : showAllExperiments ? "All training runs" : "Latest training runs"}</p></div>
+                {!hasFilters && dashboard.experiments.length > 5 && (
                   <button className="text-button" aria-expanded={showAllExperiments} aria-controls="experiment-results" onClick={() => setTab(showAllExperiments ? "overview" : "runs")}>
                     {showAllExperiments ? "Show recent" : "View all"} <ArrowUpRight size={14} />
                   </button>
@@ -211,20 +217,29 @@ function App() {
                     aria-controls="experiment-results"
                     onChange={(event) => setExperimentQuery(event.currentTarget.value)}
                     onKeyDown={(event) => {
-                      if (event.key === "Escape" && experimentQuery) {
+                      if (event.key === "Escape" && canClearFilters) {
                         event.preventDefault();
-                        clearExperimentSearch();
+                        clearExperimentFilters();
                       }
                     }}
                   />
                 </label>
-                {experimentQuery && <button type="button" className="text-button" onClick={clearExperimentSearch}>Clear search</button>}
+                <label className="experiment-status-filter">Status
+                  <select value={experimentStatus} aria-controls="experiment-results" onChange={(event) => setExperimentStatus(event.currentTarget.value)}>
+                    <option value="">All statuses</option>
+                    <option value="queued">Queued</option>
+                    <option value="running">Running</option>
+                    <option value="completed">Completed</option>
+                    <option value="failed">Failed</option>
+                  </select>
+                </label>
+                {canClearFilters && <button type="button" className="text-button" onClick={clearExperimentFilters}>Clear filters</button>}
               </div>
               <div id="experiment-results">
-                <p className="experiment-search-status" role="status">{searchTerm && (visibleExperiments.length
+                <p className="experiment-search-status" role="status">{hasFilters && (visibleExperiments.length
                   ? `${visibleExperiments.length} matching experiment${visibleExperiments.length === 1 ? "" : "s"}`
-                  : "No experiments match. Try another name or clear the search.")}</p>
-                {(!searchTerm || visibleExperiments.length > 0) && (
+                  : "No experiments match. Change or clear the filters.")}</p>
+                {(!hasFilters || visibleExperiments.length > 0) && (
                   <ExperimentTable experiments={visibleExperiments} onSelect={openExperiment} />
                 )}
               </div>

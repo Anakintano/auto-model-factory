@@ -97,7 +97,8 @@ main { grid-column: 2; min-height: 100vh; }
 .text-button { border:0;background:none;color:#737add;display:flex;align-items:center;gap:4px;font-size:11px;font-weight:700 }
 .experiment-search { display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;margin:10px 18px }
 .experiment-search label { display:grid;gap:4px;flex:1 1 160px;min-width:0;color:#41495a;font-size:11px;font-weight:700 }
-.experiment-search input { width:100%;min-width:0;min-height:38px;padding:0 10px;border:1px solid #d5dae5;border-radius:8px;background:#fff;color:#303849;font:inherit }
+.experiment-search input,.experiment-search select { width:100%;min-width:0;min-height:38px;padding:0 10px;border:1px solid #d5dae5;border-radius:8px;background:#fff;color:#303849;font:inherit }
+.experiment-search .experiment-status-filter { flex:0 1 128px }
 .experiment-search .text-button { min-height:38px }
 .experiment-search-status { margin:0 18px 10px;color:#41495a;font-size:12px }
 .experiment-search-status:empty { margin:0 }
