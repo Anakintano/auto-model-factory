@@ -250,6 +250,8 @@ def train_experiment(experiment_id: int):
         X_train, X_test, y_train, y_test = train_test_split(
             X, y, test_size=experiment.test_size, random_state=42
         )
+        if experiment.task_type == "regression" and len(y_test) < 2:
+            raise ValueError("R² requires at least two test rows. Increase the test size or add more labeled rows.")
 
         if experiment.task_type == "classification":
             estimators = [
