@@ -2,6 +2,8 @@
 
 With the API running on port 8000:
   python examples/run_experiment.py toy.csv --target label --task classification --output best.joblib
+After a wait timeout, continue with the printed experiment ID without retraining:
+  python examples/run_experiment.py --resume 7 --output best.joblib
 Use a small CSV with enough rows to train and test the selected task.
 This example downloads the best-scoring artifact without loading it.
 """
@@ -94,37 +96,47 @@ def main():
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("csv", type=Path)
-    parser.add_argument("--target", required=True, help="Exact CSV target column name")
-    parser.add_argument("--task", choices=("classification", "regression"), required=True)
+    parser.add_argument("csv", type=Path, nargs="?", help="CSV for a new experiment")
+    parser.add_argument("--target", help="Exact CSV target column name for a new experiment")
+    parser.add_argument("--task", choices=("classification", "regression"))
+    parser.add_argument("--resume", type=int, metavar="EXPERIMENT_ID", help="Wait for an existing experiment")
     parser.add_argument("--output", type=Path, required=True, help="New path for the downloaded .joblib")
     parser.add_argument("--port", type=int, default=8000, help="Local API port (default: 8000)")
     parser.add_argument("--wait", type=int, default=120, help="Training wait in seconds (default: 120)")
     args = parser.parse_args()
     if not 1 <= args.port <= 65535 or args.wait < 1:
         parser.error("--port must be in 1-65535 and --wait must be positive")
-    if args.csv.suffix.lower() != ".csv":
-        parser.error("the input must be a .csv file")
+    if args.resume is None:
+        if args.csv is None or args.target is None or args.task is None:
+            parser.error("starting an experiment requires a CSV, --target, and --task")
+        if args.csv.suffix.lower() != ".csv":
+            parser.error("the input must be a .csv file")
+    elif args.resume < 1 or any(value is not None for value in (args.csv, args.target, args.task)):
+        parser.error("--resume requires a positive experiment ID and no CSV, --target, or --task")
     if args.output.exists() or not args.output.parent.is_dir():
         parser.error("--output must be a new path inside an existing directory")
 
     api = f"http://127.0.0.1:{args.port}/api"
     try:
-        dataset = upload_dataset(api, args.csv)
-        experiment = request_json(
-            f"{api}/experiments",
-            json.dumps(
-                {
-                    "name": args.csv.stem,
-                    "dataset_id": dataset["id"],
-                    "target_column": args.target,
-                    "task_type": args.task,
-                }
-            ).encode(),
-        )
-        print(f"Waiting for experiment {experiment['id']}...", flush=True)
+        experiment_id = args.resume
+        if experiment_id is None:
+            dataset = upload_dataset(api, args.csv)
+            experiment = request_json(
+                f"{api}/experiments",
+                json.dumps(
+                    {
+                        "name": args.csv.stem,
+                        "dataset_id": dataset["id"],
+                        "target_column": args.target,
+                        "task_type": args.task,
+                    }
+                ).encode(),
+            )
+            experiment_id = experiment["id"]
+
+        print(f"Waiting for experiment {experiment_id}...", flush=True)
         # The experiment endpoint returns the highest score first.
-        best = wait_for_runs(api, experiment["id"], args.wait)[0]
+        best = wait_for_runs(api, experiment_id, args.wait)[0]
         download_url = f"{api}/runs/{best['id']}/download"
         with OPENER.open(download_url, timeout=REQUEST_TIMEOUT) as response:
             artifact = response.read()
