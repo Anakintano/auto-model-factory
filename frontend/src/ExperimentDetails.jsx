@@ -28,18 +28,29 @@ export default function ExperimentDetails({ id, onClose }) {
   useEffect(() => {
     const controller = new AbortController();
     let timer;
+    let retryAvailable = false;
     async function load() {
+      let transientFailure = true; // fetch itself can reject before an HTTP status is available.
       try {
         const response = await fetch(`/api/experiments/${id}?include_split=true`, { signal: controller.signal });
+        transientFailure = response.status >= 500 && response.status < 600;
         if (!response.ok) throw new Error();
         const data = await response.json();
         if (data.id !== id || !Array.isArray(data.runs)) throw new Error();
         if (controller.signal.aborted) return;
         setExperiment(data);
         setError("");
-        if (isTraining(data.status)) timer = setTimeout(load, 3000);
+        retryAvailable = isTraining(data.status);
+        if (retryAvailable) timer = setTimeout(load, 3000);
       } catch {
-        if (!controller.signal.aborted) setError("Could not load the latest results.");
+        if (controller.signal.aborted) return;
+        if (transientFailure && retryAvailable) {
+          // One retry protects the last good active view without continuing after persistent failures.
+          retryAvailable = false;
+          timer = setTimeout(load, 3000);
+        } else {
+          setError("Could not load the latest results.");
+        }
       }
     }
     load();
