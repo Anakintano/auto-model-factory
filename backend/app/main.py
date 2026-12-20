@@ -1,4 +1,5 @@
 import json
+import math
 import os
 import threading
 import time
@@ -56,6 +57,25 @@ class ExperimentRequest(BaseModel):
     target_column: str
     task_type: str
     test_size: float = 0.2
+
+
+class SourceFeatureColumn(BaseModel):
+    name: str
+    dtype: str
+
+
+class RunMetadata(BaseModel):
+    run_id: int
+    model_name: str
+    experiment_id: int
+    dataset_id: int
+    task_type: str
+    target_column: str
+    metric_name: str
+    metric_value: float | None
+    training_seconds: float | None
+    download_url: str | None
+    source_feature_columns: list[SourceFeatureColumn] | None
 
 
 def serialize_row(row):
@@ -202,6 +222,60 @@ def get_experiment(experiment_id: int):
         item = serialize_row(experiment)
         item["runs"] = [serialize_row(run) for run in runs]
         return item
+
+
+def source_feature_columns(dataset: Dataset | None, target_column: str) -> list[SourceFeatureColumn] | None:
+    if dataset is None:
+        return None
+    try:
+        profile = json.loads(dataset.profile_json)
+    except (TypeError, json.JSONDecodeError):
+        return None
+    if not isinstance(profile, list) or not all(
+        isinstance(column, dict)
+        and isinstance(column.get("name"), str)
+        and isinstance(column.get("dtype"), str)
+        for column in profile
+    ):
+        return None
+    if not any(column["name"] == target_column for column in profile):
+        return None
+    return [
+        SourceFeatureColumn(name=column["name"], dtype=column["dtype"])
+        for column in profile
+        if column["name"] != target_column
+    ]
+
+
+@app.get("/api/runs/{run_id}/metadata")
+def get_run_metadata(run_id: int) -> RunMetadata:
+    """Inspect a run without opening the uploaded CSV or model artifact.
+
+    Source feature columns are hints from the upload-time profile, not a list
+    of columns used by the fitted pipeline. The download link does not check
+    whether the saved artifact is still present.
+    """
+    with SessionLocal() as db:
+        run = db.get(ModelRun, run_id)
+        if not run:
+            raise HTTPException(404, "Model run not found.")
+        experiment = db.get(Experiment, run.experiment_id)
+        if not experiment:
+            raise HTTPException(404, "Experiment not found.")
+        dataset = db.get(Dataset, experiment.dataset_id)
+        return RunMetadata(
+            run_id=run.id,
+            model_name=run.model_name,
+            experiment_id=experiment.id,
+            dataset_id=experiment.dataset_id,
+            task_type=experiment.task_type,
+            target_column=experiment.target_column,
+            metric_name=run.metric_name,
+            metric_value=run.metric_value if math.isfinite(run.metric_value) else None,
+            training_seconds=run.training_seconds if math.isfinite(run.training_seconds) else None,
+            download_url=f"/api/runs/{run.id}/download" if run.artifact_path else None,
+            source_feature_columns=source_feature_columns(dataset, experiment.target_column),
+        )
 
 
 @app.get("/api/runs/{run_id}/download")
