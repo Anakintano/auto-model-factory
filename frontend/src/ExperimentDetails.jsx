@@ -52,6 +52,7 @@ export default function ExperimentDetails({ id, onClose }) {
   const displayedRuns = sortBy === "time" ? [...runs].sort(byShortestTime) : runs;
 
   const comparisons = baselineComparisonLabels(experiment);
+  const scoreLeaders = sortBy === "time" ? highestScoreRuns(experiment) : null;
 
   return (
     <dialog ref={dialog} className="run-details" aria-labelledby="run-title" onClose={onClose}>
@@ -81,9 +82,13 @@ export default function ExperimentDetails({ id, onClose }) {
                 <option value="time">Shortest run time</option>
               </select>
             </label>
+            {scoreLeaders?.size > 0 && <p>Highest-score labels use the unrounded scores.</p>}
             <ol>{displayedRuns.map((run) => (
               <li key={run.id}>
                 <strong>{run.model_name}</strong>
+                {scoreLeaders?.has(run) && (
+                  <span><strong>{scoreLeaders.size > 1 ? "Tied highest recorded score" : "Highest recorded score"}</strong></span>
+                )}
                 <span>
                   {run.metric_name}: {Number.isFinite(run.metric_value) ? run.metric_value.toFixed(4) : "Unavailable"}
                   {comparisons.has(run) && ` · ${comparisons.get(run)}`}
@@ -99,4 +104,22 @@ export default function ExperimentDetails({ id, onClose }) {
       </>}
     </dialog>
   );
+}
+
+
+function highestScoreRuns(experiment) {
+  const leaders = new Set();
+  if (experiment?.status !== "completed") return leaders;
+  const metric = { classification: "F1 macro", regression: "R2" }[experiment.task_type];
+  if (!metric) return leaders;
+
+  const scoredRuns = experiment.runs.filter((run) =>
+    run.experiment_id === experiment.id && run.metric_name === metric && Number.isFinite(run.metric_value));
+  if (scoredRuns.length < 2) return leaders;
+
+  const highest = scoredRuns.reduce((best, run) => Math.max(best, run.metric_value), -Infinity);
+  for (const run of scoredRuns) {
+    if (run.metric_value === highest) leaders.add(run);
+  }
+  return leaders;
 }
