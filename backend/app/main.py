@@ -189,18 +189,20 @@ def list_experiments():
 
 
 @app.get("/api/experiments/{experiment_id}")
-def get_experiment(experiment_id: int):
+def get_experiment(experiment_id: int, runs_when_completed: bool = False):
+    """Set runs_when_completed to skip model runs until training completes."""
     with SessionLocal() as db:
         experiment = db.get(Experiment, experiment_id)
         if not experiment:
             raise HTTPException(404, "Experiment not found.")
-        runs = db.scalars(
-            select(ModelRun)
-            .where(ModelRun.experiment_id == experiment_id)
-            .order_by(ModelRun.metric_value.desc())
-        ).all()
         item = serialize_row(experiment)
-        item["runs"] = [serialize_row(run) for run in runs]
+        if not runs_when_completed or experiment.status == "completed":
+            runs = db.scalars(
+                select(ModelRun)
+                .where(ModelRun.experiment_id == experiment_id)
+                .order_by(ModelRun.metric_value.desc())
+            ).all()
+            item["runs"] = [serialize_row(run) for run in runs]
         return item
 
 

@@ -74,7 +74,8 @@ def wait_for_runs(api, experiment_id, seconds):
 def poll_for_runs(api, experiment_id, deadline):
     while (remaining := deadline - time.monotonic()) > 0:
         result = request_json(
-            f"{api}/experiments/{experiment_id}", timeout=min(remaining, REQUEST_TIMEOUT)
+            f"{api}/experiments/{experiment_id}?runs_when_completed=true",
+            timeout=min(remaining, REQUEST_TIMEOUT),
         )
         status = result["status"]
         if status == "completed":
