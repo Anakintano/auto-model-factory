@@ -29,7 +29,7 @@ from sklearn.metrics import (
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from .database import SessionLocal, engine
@@ -167,7 +167,18 @@ def create_experiment(request: ExperimentRequest):
         experiment_id = experiment.id
 
     thread = threading.Thread(target=train_experiment, args=(experiment_id,), daemon=True)
-    thread.start()
+    try:
+        thread.start()
+    except RuntimeError as exc:
+        message = "Training could not start. Try again."
+        with SessionLocal() as db:
+            db.execute(
+                update(Experiment)
+                .where(Experiment.id == experiment_id, Experiment.status == "queued")
+                .values(status="failed", error=message)
+            )
+            db.commit()
+        raise HTTPException(503, message) from exc
     return {"id": experiment_id, "status": "queued"}
 
 
