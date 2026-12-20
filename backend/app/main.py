@@ -154,6 +154,17 @@ def create_experiment(request: ExperimentRequest):
         if not any(column["name"] == request.target_column for column in json.loads(dataset.profile_json)):
             raise HTTPException(400, f"Target column '{request.target_column}' does not exist.")
 
+        dataset_filename = dataset.filename
+
+    try:
+        csv_columns = pd.read_csv(dataset_filename, nrows=0).columns
+    except (OSError, UnicodeError, pd.errors.EmptyDataError, pd.errors.ParserError) as exc:
+        raise HTTPException(409, "The saved CSV is missing or unreadable. Upload the dataset again.") from exc
+
+    if request.target_column not in csv_columns:
+        raise HTTPException(409, "The saved CSV no longer contains the selected target. Upload the dataset again.")
+
+    with SessionLocal() as db:
         metric = "f1_macro" if request.task_type == "classification" else "r2"
         experiment = Experiment(
             name=request.name.strip() or f"Experiment {datetime.utcnow():%H:%M}",
