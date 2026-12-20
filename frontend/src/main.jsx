@@ -169,7 +169,7 @@ function App() {
               <div className="orb orb-two" />
               <div className="pipeline-card">
                 <div className="pipeline-head"><span>Training pipeline</span><b>Live</b></div>
-                {[["Data", "CSV"], ["Prep", "Auto"], ["Train", "3 models"]].map(([title, detail], index) => (
+                {[["Data", "CSV"], ["Prep", "Auto"], ["Train", "3 + baseline"]].map(([title, detail], index) => (
                   <div className="pipeline-row" key={title}>
                     <div className={`pipeline-icon step-${index}`}>{index + 1}</div>
                     <div><strong>{title}</strong><small>{detail}</small></div>

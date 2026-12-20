@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from sklearn.compose import ColumnTransformer
+from sklearn.dummy import DummyClassifier, DummyRegressor
 from sklearn.ensemble import (
     GradientBoostingClassifier,
     GradientBoostingRegressor,
@@ -263,6 +264,13 @@ def train_experiment(experiment_id: int):
                 ("Random Forest", RandomForestRegressor(n_estimators=100, random_state=42)),
                 ("Gradient Boosting", GradientBoostingRegressor(random_state=42)),
             ]
+
+        baseline = (
+            ("Baseline (most frequent class)", DummyClassifier(strategy="most_frequent"))
+            if experiment.task_type == "classification"
+            else ("Baseline (mean target)", DummyRegressor(strategy="mean"))
+        )
+        estimators.append(baseline)
 
         for index, (model_name, estimator) in enumerate(estimators, start=1):
             started = time.time()
