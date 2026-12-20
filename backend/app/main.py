@@ -213,6 +213,14 @@ def download_model(run_id: int):
         return FileResponse(run.artifact_path, filename=f"{run.model_name.lower().replace(' ', '-')}.joblib")
 
 
+def classification_holdout_score(y_test, predictions, target_class_count: int) -> tuple[str, float]:
+    # Explicit labels keep the class weighting identical even when one model
+    # predicts a class that has no true examples in this holdout.
+    labels = y_test.unique()
+    metric_name = "F1 macro (holdout classes only)" if len(labels) < target_class_count else "F1 macro"
+    return metric_name, float(f1_score(y_test, predictions, labels=labels, average="macro"))
+
+
 def train_experiment(experiment_id: int):
     with SessionLocal() as db:
         experiment = db.get(Experiment, experiment_id)
@@ -271,8 +279,7 @@ def train_experiment(experiment_id: int):
             predictions = pipeline.predict(X_test)
 
             if experiment.task_type == "classification":
-                metric_value = f1_score(y_test, predictions, average="macro")
-                metric_name = "F1 macro"
+                metric_name, metric_value = classification_holdout_score(y_test, predictions, y.nunique())
             else:
                 metric_value = r2_score(y_test, predictions)
                 metric_name = "R2"
