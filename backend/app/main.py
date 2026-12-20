@@ -246,10 +246,15 @@ def train_experiment(experiment_id: int):
                 ("encode", OneHotEncoder(handle_unknown="ignore")),
             ]), categorical))
 
-        preprocessor = ColumnTransformer(transformers)
         X_train, X_test, y_train, y_test = train_test_split(
             X, y, test_size=experiment.test_size, random_state=42
         )
+
+        usable_columns = set(X_train.columns[X_train.notna().any()])
+        preprocessor = ColumnTransformer([
+            (kind, transformer, [column for column in columns if column in usable_columns])
+            for kind, transformer, columns in transformers
+        ])
 
         if experiment.task_type == "classification":
             estimators = [
