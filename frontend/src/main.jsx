@@ -32,8 +32,12 @@ function App() {
   const [busy, setBusy] = useState(false);
 
   async function refresh() {
-    const response = await fetch(`${api}/api/dashboard`);
-    if (response.ok) setDashboard(await response.json());
+    try {
+      const response = await fetch(`${api}/api/dashboard`);
+      if (response.ok) setDashboard(await response.json());
+    } catch {
+      // Preserve the last dashboard until the next poll succeeds.
+    }
   }
 
   useEffect(() => {
@@ -60,50 +64,55 @@ function App() {
     if (response.ok) await response.json();
   }
 
-  async function uploadDataset(event) {
-    event.preventEvent?.();
-    event.preventDefault();
-    const form = event.currentTarget;
-    const data = new FormData(form);
+  async function submitForm(url, options, successMessage, failureMessage) {
     setBusy(true);
-    const response = await fetch(`${api}/api/datasets`, {
-      method: "POST",
-      body: data,
-    });
-    setBusy(false);
-    if (!response.ok) {
-      setToast(await response.text());
-      return;
+    try {
+      const response = await fetch(url, options);
+      if (!response.ok) {
+        setToast((await response.text()) || failureMessage);
+        return;
+      }
+
+      setModal(null);
+      setToast(successMessage);
+      // A dashboard refresh is separate from the submission and may fail.
+      void refresh();
+    } catch {
+      setToast("Could not confirm the submission. Check the workspace before retrying.");
+    } finally {
+      setBusy(false);
     }
-    await refresh();
-    setModal(null);
-    form.reset();
-    setToast("Dataset uploaded successfully");
   }
 
-  async function launchExperiment(event) {
+  function uploadDataset(event) {
+    event.preventDefault();
+    return submitForm(
+      `${api}/api/datasets`,
+      { method: "POST", body: new FormData(event.currentTarget) },
+      "Dataset uploaded successfully",
+      "Dataset upload failed."
+    );
+  }
+
+  function launchExperiment(event) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    setBusy(true);
-    const response = await fetch(`${api}/api/experiments`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: form.get("name"),
-        dataset_id: Number(form.get("dataset_id")),
-        target_column: form.get("target_column"),
-        task_type: form.get("task_type"),
-        test_size: Number(form.get("test_size")),
-      }),
-    });
-    setBusy(false);
-    if (!response.ok) {
-      setToast(await response.text());
-      return;
-    }
-    await refresh();
-    setModal(null);
-    setToast("Training started");
+    return submitForm(
+      `${api}/api/experiments`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: form.get("name"),
+          dataset_id: Number(form.get("dataset_id")),
+          target_column: form.get("target_column"),
+          task_type: form.get("task_type"),
+          test_size: Number(form.get("test_size")),
+        }),
+      },
+      "Training started",
+      "Could not start training."
+    );
   }
 
   return (
