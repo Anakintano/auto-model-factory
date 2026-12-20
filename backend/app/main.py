@@ -29,7 +29,7 @@ from sklearn.metrics import (
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .database import SessionLocal, engine
@@ -77,11 +77,11 @@ def dashboard():
     with SessionLocal() as db:
         datasets = db.scalars(select(Dataset).order_by(Dataset.created_at.desc())).all()
         experiments = db.scalars(select(Experiment).order_by(Experiment.created_at.desc())).all()
-        runs = db.scalars(select(ModelRun)).all()
+        model_count = db.scalar(select(func.count()).select_from(ModelRun))
         return {
             "datasets": [serialize_row(item) for item in datasets],
             "experiments": [serialize_row(item) for item in experiments],
-            "modelCount": len(runs),
+            "modelCount": model_count,
             "completedExperiments": sum(item.status == "completed" for item in experiments),
         }
 
