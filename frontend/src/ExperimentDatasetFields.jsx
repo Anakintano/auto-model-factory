@@ -1,9 +1,15 @@
 import React, { useEffect, useState } from "react";
 
+const isCount = (value) => Number.isSafeInteger(value) && value >= 0;
+const quantity = (value, singular) => `${value.toLocaleString()} ${singular}${value === 1 ? "" : "s"}`;
+
 export default function ExperimentDatasetFields({ datasets }) {
   const [request, setRequest] = useState(null);
   const [result, setResult] = useState(null);
   const datasetId = request?.datasetId ?? "";
+  const selectedDataset = datasets.find(({ id }) => String(id) === datasetId);
+  const { rows, columns: columnCount } = selectedDataset ?? {};
+  const hasDatasetShape = isCount(rows) && isCount(columnCount);
   const current = result?.request === request ? result : null;
   const columns = current?.columns ?? [];
   const status = !datasetId
@@ -46,7 +52,7 @@ export default function ExperimentDatasetFields({ datasets }) {
   return (
     <>
       <label>Dataset
-        <select name="dataset_id" value={datasetId} required onChange={(event) => {
+        <select name="dataset_id" value={datasetId} aria-describedby={selectedDataset ? "experiment-dataset-size" : undefined} required onChange={(event) => {
           const id = event.currentTarget.value;
           setRequest(id ? { datasetId: id } : null);
         }}>
@@ -54,6 +60,12 @@ export default function ExperimentDatasetFields({ datasets }) {
           {datasets.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
         </select>
       </label>
+      {selectedDataset && (
+        <small id="experiment-dataset-size" role="status">
+          {hasDatasetShape ? `${quantity(rows, "row")} · ${quantity(columnCount, "column")}` : "Dataset size unavailable."}
+          {hasDatasetShape && columnCount === 1 && ". Training needs a feature column in addition to the target."}
+        </small>
+      )}
       <label>Target column
         <select key={datasetId} name="target_column" defaultValue="" aria-describedby="target-column-status" required>
           <option value="">Select target column</option>
