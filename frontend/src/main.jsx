@@ -28,6 +28,8 @@ function App() {
     completedExperiments: 0,
   });
   const [selected, setSelected] = useState(null);
+  const resultsOpener = React.useRef(null);
+  const experimentsHeading = React.useRef(null);
   const [tab, setTab] = useState("overview");
   const [modal, setModal] = useState(null);
   const [experimentPreset, setExperimentPreset] = useState(null);
@@ -51,8 +53,17 @@ function App() {
     return () => clearTimeout(timer);
   }, [toast]);
 
-  function openExperiment(id) {
+  function openExperiment(id, opener) {
+    resultsOpener.current = opener;
     setSelected(id);
+  }
+
+  function closeExperimentResults() {
+    const opener = resultsOpener.current;
+    resultsOpener.current = null;
+    setSelected(null);
+    // Native dialog close restores focus when the invoking row is still connected.
+    if (opener?.isConnected === false) experimentsHeading.current?.focus();
   }
 
   function openExperimentForm(preset = null) {
@@ -61,6 +72,7 @@ function App() {
   }
 
   function reuseExperimentSettings(experiment) {
+    resultsOpener.current = null;
     const datasetAvailable = dashboard.datasets.some(({ id }) => id === experiment.dataset_id);
     openExperimentForm({
       datasetId: datasetAvailable ? experiment.dataset_id : "",
@@ -200,7 +212,7 @@ function App() {
           <section className="lower-grid">
             <div className="panel experiments-panel">
               <div className="panel-head">
-                <div><h3>Recent experiments</h3><p>Latest training runs</p></div>
+                <div><h3 ref={experimentsHeading} tabIndex={-1}>Recent experiments</h3><p>Latest training runs</p></div>
                 <button className="text-button" onClick={() => setTab("runs")}>View all <ArrowUpRight size={14} /></button>
               </div>
               <ExperimentTable experiments={dashboard.experiments} onSelect={openExperiment} />
@@ -253,7 +265,7 @@ function App() {
         <ExperimentDetails
           key={selected}
           id={selected}
-          onClose={() => setSelected(null)}
+          onClose={closeExperimentResults}
           onUseSettings={reuseExperimentSettings}
           getDatasetName={(datasetId) => dashboard.datasets.find(({ id }) => id === datasetId)?.name}
         />
@@ -280,7 +292,7 @@ function ExperimentTable({ experiments, onSelect }) {
     <div className="experiment-table">
       <div className="table-head"><span>Experiment</span><span>Status</span><span>Progress</span><span /></div>
       {experiments.slice(0, 5).map((experiment) => (
-        <button className="table-row" key={experiment.id} onClick={() => onSelect(experiment.id)}>
+        <button className="table-row" key={experiment.id} onClick={(event) => onSelect(experiment.id, event.currentTarget)}>
           <div className="experiment-name"><div className="experiment-icon"><Zap size={15} /></div><div><strong>{experiment.name}</strong><small>{experiment.task_type}</small></div></div>
           <StatusBadge status={experiment.status} />
           <div className="progress"><div><i style={{ width: `${experiment.progress}%` }} /></div><span>{experiment.progress}%</span></div>
