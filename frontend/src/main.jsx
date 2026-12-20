@@ -116,7 +116,7 @@ function App() {
 
         <nav>
           <button className="nav-item active"><Boxes size={18} /><span>Workspace</span></button>
-          <button className="nav-item" onClick={() => setModal("dataset")}><Database size={18} /><span>Datasets</span><b>{dashboard.datasets.length}</b></button>
+          <button className="nav-item" aria-label="Datasets: upload dataset" onClick={() => setModal("dataset")}><Database size={18} aria-hidden="true" /><span>Datasets</span><b>{dashboard.datasets.length}</b></button>
           <button className="nav-item" onClick={() => setTab("runs")}><Activity size={18} /><span>Experiments</span></button>
           <button className="nav-item"><Layers3 size={18} /><span>Models</span></button>
         </nav>
@@ -192,7 +192,7 @@ function App() {
             <div className="panel dataset-panel">
               <div className="panel-head">
                 <div><h3>Datasets</h3><p>Your uploaded data</p></div>
-                <button className="icon-button small" onClick={() => setModal("dataset")}><Plus size={16} /></button>
+                <button className="icon-button small" aria-label="Upload dataset" onClick={() => setModal("dataset")}><Plus size={16} aria-hidden="true" /></button>
               </div>
               <DatasetList datasets={dashboard.datasets} />
             </div>
