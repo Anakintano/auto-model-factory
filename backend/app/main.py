@@ -229,6 +229,14 @@ def train_experiment(experiment_id: int):
         X = frame.drop(columns=[experiment.target_column])
         y = frame[experiment.target_column]
         y = y.dropna()
+        if experiment.task_type == "regression":
+            try:
+                y = pd.to_numeric(y, errors="raise")
+            except (TypeError, ValueError) as exc:
+                raise ValueError(
+                    "Regression requires numeric target values. Correct nonnumeric entries "
+                    "or choose another target column."
+                ) from exc
         X = X.loc[y.index]
 
         numeric = X.select_dtypes(include=["number"]).columns.tolist()
