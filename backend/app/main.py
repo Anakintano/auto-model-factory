@@ -50,6 +50,10 @@ app.add_middleware(
 )
 
 
+class DatasetNameUpdate(BaseModel):
+    name: str | None = None
+
+
 class ExperimentRequest(BaseModel):
     name: str
     dataset_id: int
@@ -137,6 +141,22 @@ def get_dataset(dataset_id: int):
         result = serialize_row(dataset)
         result["profile"] = json.loads(dataset.profile_json)
         return result
+
+
+@app.patch("/api/datasets/{dataset_id}")
+def update_dataset_name(dataset_id: int, request: DatasetNameUpdate):
+    """Update only the display name. An omitted, null, or blank name leaves it unchanged."""
+    with SessionLocal() as db:
+        dataset = db.get(Dataset, dataset_id)
+        if not dataset:
+            raise HTTPException(404, "Dataset not found.")
+
+        name = (request.name or "").strip()
+        if name and name != dataset.name:
+            dataset.name = name
+            db.commit()
+            db.refresh(dataset)
+        return serialize_row(dataset)
 
 
 @app.post("/api/experiments")
