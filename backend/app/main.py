@@ -256,7 +256,13 @@ def train_experiment(experiment_id: int):
         )
 
         if experiment.task_type == "classification":
-            if type_of_target(y) in {"binary", "multiclass"} and y_train.nunique() < y.nunique():
+            target_type = type_of_target(y)
+            if target_type == "continuous":
+                raise ValueError(
+                    "Classification received a continuous numeric target. "
+                    "Choose regression or use discrete class labels."
+                )
+            if target_type in {"binary", "multiclass"} and y_train.nunique() < y.nunique():
                 raise ValueError(
                     "The training split excludes at least one target class. "
                     "Try a smaller test size or add more labeled rows for rare classes."
