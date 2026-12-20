@@ -10,6 +10,8 @@ import argparse
 import json
 import time
 from pathlib import Path
+from queue import Empty, Queue
+from threading import Thread
 from urllib.error import HTTPError
 from urllib.request import ProxyHandler, Request, build_opener
 from uuid import uuid4
@@ -47,6 +49,29 @@ def upload_dataset(api, source):
 
 def wait_for_runs(api, experiment_id, seconds):
     deadline = time.monotonic() + seconds
+    results = Queue(maxsize=1)
+    timeout_message = f"Timed out waiting for experiment {experiment_id}. It may still be running."
+
+    def poll():
+        try:
+            results.put((poll_for_runs(api, experiment_id, deadline), None))
+        except Exception as error:
+            results.put((None, error))
+
+    # urllib's socket timeout limits inactivity, not the total response time.
+    Thread(target=poll, daemon=True).start()
+    try:
+        runs, error = results.get(timeout=max(0, deadline - time.monotonic()))
+    except Empty:
+        raise TimeoutError(timeout_message) from None
+    if time.monotonic() >= deadline:
+        raise TimeoutError(timeout_message)
+    if error is not None:
+        raise error
+    return runs
+
+
+def poll_for_runs(api, experiment_id, deadline):
     while (remaining := deadline - time.monotonic()) > 0:
         result = request_json(
             f"{api}/experiments/{experiment_id}", timeout=min(remaining, REQUEST_TIMEOUT)
@@ -62,7 +87,7 @@ def wait_for_runs(api, experiment_id, seconds):
         if status not in {"queued", "running"}:
             raise RuntimeError(f"Unexpected experiment status: {status}")
         time.sleep(min(1, max(0, deadline - time.monotonic())))
-    raise TimeoutError(f"Experiment {experiment_id} is still running. Check its status in the API.")
+    raise TimeoutError(f"Timed out waiting for experiment {experiment_id}. It may still be running.")
 
 
 def main():
