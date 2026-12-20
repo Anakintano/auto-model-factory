@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import "./experiment-details.css";
+import { runMetricsCsv } from "./run-metrics-csv";
 
 const isTraining = (status) => status === "queued" || status === "running";
 
@@ -50,7 +51,11 @@ export default function ExperimentDetails({ id, onClose }) {
         {experiment.runs.length > 0 ? (
           <>
             <h3>Fitted models</h3>
-            <p>Highest score first. Each download is a fitted model pipeline.</p>
+            <p>
+              Highest score first.{" "}
+              <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(runMetricsCsv(experiment.runs))}`}
+                download={`experiment-${experiment.id}-metrics.csv`}>Download metrics CSV</a>
+            </p>
             <ol>{experiment.runs.map((run) => (
               <li key={run.id}>
                 <strong>{run.model_name}</strong>
