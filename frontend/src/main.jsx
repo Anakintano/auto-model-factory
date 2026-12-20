@@ -25,6 +25,7 @@ function App() {
     modelCount: 0,
     completedExperiments: 0,
   });
+  const hasDatasets = dashboard.datasets.length > 0;
   const [selected, setSelected] = useState(null);
   const [tab, setTab] = useState("overview");
   const [modal, setModal] = useState(null);
@@ -142,7 +143,11 @@ function App() {
           </div>
           <div className="header-actions">
             <button className="icon-button" aria-label="Search"><Search size={18} /></button>
-            <button className="primary" onClick={() => setModal("experiment")}><Plus size={17} /> New experiment</button>
+            {hasDatasets ? (
+              <button className="primary" onClick={() => setModal("experiment")}><Plus size={17} /> New experiment</button>
+            ) : (
+              <button className="primary" onClick={() => setModal("dataset")}><Upload size={17} /> Upload dataset</button>
+            )}
           </div>
         </header>
 
@@ -158,10 +163,12 @@ function App() {
             <div className="hero-copy">
               <div className="eyebrow"><span /> AUTO MODEL FACTORY</div>
               <h2>Turn data into <em>production-ready</em> models.</h2>
-              <p>Configure an experiment, train a benchmark suite, and export the best performing model.</p>
+              <p>{hasDatasets
+                ? "Configure an experiment, train a benchmark suite, and export the best performing model."
+                : "Upload a CSV with the column you want to predict. Then you can set up your first training run."}</p>
               <div className="hero-actions">
                 <button className="primary" onClick={() => setModal("dataset")}><Upload size={17} /> Upload dataset</button>
-                <button className="secondary" onClick={() => setModal("experiment")}>Launch experiment <ArrowUpRight size={16} /></button>
+                {hasDatasets && <button className="secondary" onClick={() => setModal("experiment")}>Launch experiment <ArrowUpRight size={16} /></button>}
               </div>
             </div>
             <div className="visual">
