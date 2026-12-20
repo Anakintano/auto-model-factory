@@ -4,11 +4,22 @@ import { runMetricsCsv } from "./run-metrics-csv";
 
 const isTraining = (status) => status === "queued" || status === "running";
 
+function runTime(run) {
+  return Number.isFinite(run.training_seconds) && run.training_seconds >= 0 ? run.training_seconds : null;
+}
+
+function byShortestTime(first, second) {
+  const a = runTime(first);
+  const b = runTime(second);
+  return a === b ? 0 : (a ?? Infinity) - (b ?? Infinity);
+}
+
 export default function ExperimentDetails({ id, onClose }) {
   const dialog = useRef(null);
   const [experiment, setExperiment] = useState(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
+  const [sortBy, setSortBy] = useState("score");
 
   useEffect(() => {
     if (!dialog.current.open) dialog.current.showModal();
@@ -35,6 +46,10 @@ export default function ExperimentDetails({ id, onClose }) {
     return () => { controller.abort(); clearTimeout(timer); };
   }, [id, attempt]);
 
+  // The API sends highest scores first. Reorder only the view, not the payload.
+  const runs = experiment?.runs ?? [];
+  const displayedRuns = sortBy === "time" ? [...runs].sort(byShortestTime) : runs;
+
   return (
     <dialog ref={dialog} className="run-details" aria-labelledby="run-title" onClose={onClose}>
       <header className="modal-head">
@@ -52,14 +67,22 @@ export default function ExperimentDetails({ id, onClose }) {
           <>
             <h3>Fitted models</h3>
             <p>
-              Highest score first.{" "}
+              Model downloads contain fitted pipelines.{" "}
               <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(runMetricsCsv(experiment.runs))}`}
                 download={`experiment-${experiment.id}-metrics.csv`}>Download metrics CSV</a>
             </p>
-            <ol>{experiment.runs.map((run) => (
+            <label className="run-order">
+              Sort by
+              <select value={sortBy} onChange={(event) => setSortBy(event.target.value)}>
+                <option value="score">Highest score</option>
+                <option value="time">Shortest run time</option>
+              </select>
+            </label>
+            <ol>{displayedRuns.map((run) => (
               <li key={run.id}>
                 <strong>{run.model_name}</strong>
                 <span>{run.metric_name}: {Number.isFinite(run.metric_value) ? run.metric_value.toFixed(4) : "Unavailable"}</span>
+                <span>Run time: {runTime(run) === null ? "Unavailable" : `${runTime(run).toFixed(3)} s`}</span>
                 {run.artifact_path && Number.isSafeInteger(run.id) && run.id > 0
                   ? <a href={`/api/runs/${run.id}/download`} download aria-label={`Download ${run.model_name}`}>Download model</a>
                   : <span>No artifact available</span>}

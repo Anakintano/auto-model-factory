@@ -14,3 +14,4 @@
 .run-details li { margin-block: .75rem; padding-left: .25rem; }
 .run-details li span, .run-details li a { display: block; margin-top: .2rem; }
 .run-details .text-button { display: inline; }
+.run-details .run-order { display: inline-flex; align-items: center; gap: .5rem; font-size: .875rem; }
