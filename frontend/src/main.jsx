@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
+import ExperimentDatasetFields from "./ExperimentDatasetFields";
 import {
   Activity,
   ArrowUpRight,
@@ -216,8 +217,7 @@ function App() {
           <form className="modal" onSubmit={launchExperiment}>
             <div className="modal-head"><div><span>NEW TRAINING RUN</span><h2>Create experiment</h2></div><button type="button" onClick={() => setModal(null)}>×</button></div>
             <label>Experiment name<input name="name" placeholder="Churn benchmark" required /></label>
-            <label>Dataset<select name="dataset_id" required><option value="">Select dataset</option>{dashboard.datasets.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-            <label>Target column<input name="target_column" placeholder="Exact CSV column name" required /></label>
+            <ExperimentDatasetFields datasets={dashboard.datasets} />
             <div className="field-row">
               <label>Task<select name="task_type"><option value="classification">Classification</option><option value="regression">Regression</option></select></label>
               <label>Test size<select name="test_size"><option value="0.2">20%</option><option value="0.25">25%</option><option value="0.3">30%</option></select></label>
