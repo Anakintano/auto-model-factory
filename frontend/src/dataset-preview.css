@@ -1,0 +1,17 @@
+.dataset-preview {
+  width: min(42rem, calc(100% - 2rem));
+  max-height: 80vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: 1.5rem;
+  border: 1px solid #e8ecf2;
+  border-radius: 16px;
+  color: inherit;
+}
+.dataset-preview::backdrop { background: #171d3659; }
+.dataset-preview p, .dataset-preview table { font-size: .875rem; }
+.dataset-preview-table { overflow-x: auto; }
+.dataset-preview table { width: 100%; min-width: 27rem; border-collapse: collapse; }
+.dataset-preview th, .dataset-preview td { padding: .55rem .5rem; border-bottom: 1px solid #e8ecf2; text-align: left; }
+.dataset-preview thead { background: #f4f6fa; }
+.dataset-preview .text-button { display: inline; }

@@ -15,6 +15,7 @@ import {
   Zap,
 } from "lucide-react";
 import "./styles.css";
+import DatasetPreview from "./DatasetPreview";
 
 const api = "";
 
@@ -27,6 +28,7 @@ function App() {
   });
   const [selected, setSelected] = useState(null);
   const [tab, setTab] = useState("overview");
+  const [previewDataset, setPreviewDataset] = useState(null);
   const [modal, setModal] = useState(null);
   const [toast, setToast] = useState("");
   const [busy, setBusy] = useState(false);
@@ -194,11 +196,15 @@ function App() {
                 <div><h3>Datasets</h3><p>Your uploaded data</p></div>
                 <button className="icon-button small" onClick={() => setModal("dataset")}><Plus size={16} /></button>
               </div>
-              <DatasetList datasets={dashboard.datasets} />
+              <DatasetList datasets={dashboard.datasets} onPreview={setPreviewDataset} />
             </div>
           </section>
         </div>
       </main>
+
+      {previewDataset !== null && (
+        <DatasetPreview key={previewDataset} id={previewDataset} onClose={() => setPreviewDataset(null)} />
+      )}
 
       {modal === "dataset" && (
         <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setModal(null)}>
@@ -264,14 +270,14 @@ function StatusBadge({ status }) {
   return <span className={`status ${status}`}><i />{status}</span>;
 }
 
-function DatasetList({ datasets }) {
+function DatasetList({ datasets, onPreview }) {
   if (!datasets.length) {
     return <div className="empty-state compact"><Database size={22} /><strong>No datasets</strong><span>Upload a CSV to begin.</span></div>;
   }
   return (
     <div className="dataset-list">
       {datasets.slice(0, 5).map((dataset) => (
-        <button key={dataset.id}>
+        <button type="button" key={dataset.id} aria-haspopup="dialog" onClick={() => onPreview(dataset.id)}>
           <div className="file-icon">CSV</div>
           <div><strong>{dataset.name}</strong><small>{dataset.rows.toLocaleString()} rows · {dataset.columns} columns</small></div>
           <ArrowUpRight size={14} />
