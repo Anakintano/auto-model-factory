@@ -116,9 +116,9 @@ function App() {
         </div>
 
         <nav>
-          <button className={`nav-item${showAllExperiments ? "" : " active"}`} aria-current={showAllExperiments ? undefined : "page"} onClick={() => setTab("overview")}><Boxes size={18} /><span>Workspace</span></button>
+          <button className={`nav-item${showAllExperiments ? "" : " active"}`} aria-label="Workspace" aria-controls="experiment-results" aria-current={showAllExperiments ? undefined : "page"} onClick={() => setTab("overview")}><Boxes size={18} aria-hidden="true" /><span>Workspace</span></button>
           <button className="nav-item" onClick={() => setModal("dataset")}><Database size={18} /><span>Datasets</span><b>{dashboard.datasets.length}</b></button>
-          <button className={`nav-item${showAllExperiments ? " active" : ""}`} aria-current={showAllExperiments ? "page" : undefined} onClick={() => setTab("runs")}><Activity size={18} /><span>Experiments</span></button>
+          <button className={`nav-item${showAllExperiments ? " active" : ""}`} aria-label="Experiments" aria-controls="experiment-results" aria-current={showAllExperiments ? "page" : undefined} onClick={() => setTab("runs")}><Activity size={18} aria-hidden="true" /><span>Experiments</span></button>
           <button className="nav-item"><Layers3 size={18} /><span>Models</span></button>
         </nav>
 
