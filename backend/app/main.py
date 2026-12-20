@@ -285,7 +285,7 @@ def train_experiment(experiment_id: int):
             if hasattr(model, "feature_importances_"):
                 names = pipeline.named_steps["preprocess"].get_feature_names_out()
                 importance = [
-                    {"name": name.split("__")[-1], "importance": float(value)}
+                    {"name": name.split("__", 1)[-1], "importance": float(value)}
                     for name, value in zip(names, model.feature_importances_)
                 ]
                 importance.sort(key=lambda item: item["importance"], reverse=True)
