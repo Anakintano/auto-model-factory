@@ -9,6 +9,20 @@ function runTime(run) {
   return Number.isFinite(run.training_seconds) && run.training_seconds >= 0 ? run.training_seconds : null;
 }
 
+function formatRunTime(run) {
+  const seconds = runTime(run);
+  if (seconds === null) return "Unavailable";
+  if (seconds > 0 && seconds < 0.001) {
+    const milliseconds = seconds * 1000;
+    return milliseconds < 0.001 ? "<0.001 ms" : `${milliseconds.toFixed(3)} ms`;
+  }
+
+  const milliseconds = Math.round(seconds * 1000);
+  if (!Number.isSafeInteger(milliseconds) || milliseconds < 60000) return `${seconds.toFixed(3)} s`;
+  const minutes = Math.floor(milliseconds / 60000);
+  return `${minutes} min ${((milliseconds % 60000) / 1000).toFixed(3)} s`;
+}
+
 function byShortestTime(first, second) {
   const a = runTime(first);
   const b = runTime(second);
@@ -93,7 +107,7 @@ export default function ExperimentDetails({ id, onClose }) {
                   {run.metric_name}: {Number.isFinite(run.metric_value) ? run.metric_value.toFixed(4) : "Unavailable"}
                   {comparisons.has(run) && ` · ${comparisons.get(run)}`}
                 </span>
-                <span>Run time: {runTime(run) === null ? "Unavailable" : `${runTime(run).toFixed(3)} s`}</span>
+                <span>Run time: {formatRunTime(run)}</span>
                 {run.artifact_path && Number.isSafeInteger(run.id) && run.id > 0
                   ? <a href={`/api/runs/${run.id}/download`} download aria-label={`Download ${run.model_name}`}>Download model</a>
                   : <span>No artifact available</span>}
