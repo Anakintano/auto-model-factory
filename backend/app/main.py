@@ -75,7 +75,9 @@ def health():
 @app.get("/api/dashboard")
 def dashboard():
     with SessionLocal() as db:
-        datasets = db.scalars(select(Dataset).order_by(Dataset.created_at.desc())).all()
+        datasets = db.scalars(
+            select(Dataset).order_by(Dataset.created_at.desc(), Dataset.id.desc())
+        ).all()
         experiments = db.scalars(select(Experiment).order_by(Experiment.created_at.desc())).all()
         runs = db.scalars(select(ModelRun)).all()
         return {
