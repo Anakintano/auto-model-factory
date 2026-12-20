@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Activity,
@@ -14,6 +14,7 @@ import {
   Upload,
   Zap,
 } from "lucide-react";
+import ExperimentDetails from "./ExperimentDetails";
 import "./styles.css";
 
 const api = "";
@@ -48,16 +49,8 @@ function App() {
     return () => clearTimeout(timer);
   }, [toast]);
 
-  const activeExperiment = useMemo(
-    () => dashboard.experiments.find((item) => item.id === selected) || dashboard.experiments[0],
-    [dashboard.experiments, selected]
-  );
-
-  async function openExperiment(id) {
+  function openExperiment(id) {
     setSelected(id);
-    setTab("overview");
-    const response = await fetch(`${api}/api/experiments/${id}`);
-    if (response.ok) await response.json();
   }
 
   async function uploadDataset(event) {
@@ -227,6 +220,7 @@ function App() {
         </div>
       )}
 
+      {selected !== null && <ExperimentDetails key={selected} id={selected} onClose={() => setSelected(null)} />}
       {toast && <div className="toast">{toast}</div>}
     </div>
   );

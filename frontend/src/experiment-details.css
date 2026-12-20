@@ -1,0 +1,16 @@
+.run-details {
+  width: min(34rem, calc(100% - 2rem));
+  max-height: 80vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: 1.5rem;
+  border: 1px solid #e8ecf2;
+  border-radius: 16px;
+  color: inherit;
+}
+.run-details::backdrop { background: #171d3659; }
+.run-details p, .run-details li { font-size: .875rem; }
+.run-details h3 { margin-bottom: 0; }
+.run-details li { margin-block: .75rem; padding-left: .25rem; }
+.run-details li span, .run-details li a { display: block; margin-top: .2rem; }
+.run-details .text-button { display: inline; }
