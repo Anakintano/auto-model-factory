@@ -14,7 +14,7 @@ function byShortestTime(first, second) {
   return a === b ? 0 : (a ?? Infinity) - (b ?? Infinity);
 }
 
-export default function ExperimentDetails({ id, onClose }) {
+export default function ExperimentDetails({ id, onClose, onUseSettings }) {
   const dialog = useRef(null);
   const [experiment, setExperiment] = useState(null);
   const [error, setError] = useState("");
@@ -62,6 +62,10 @@ export default function ExperimentDetails({ id, onClose }) {
       )}
       {experiment && <>
         <p><strong>{experiment.status}</strong> · {experiment.task_type} · Target: {experiment.target_column}</p>
+        <button type="button" className="secondary" onClick={() => {
+          dialog.current.close();
+          onUseSettings(experiment);
+        }}>Use these settings</button>
         {experiment.error && <p>Training error: {experiment.error}</p>}
         {experiment.runs.length > 0 ? (
           <>

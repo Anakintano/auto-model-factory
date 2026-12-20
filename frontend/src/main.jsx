@@ -18,6 +18,7 @@ import ExperimentDetails from "./ExperimentDetails";
 import "./styles.css";
 
 const api = "";
+const testSizes = [0.2, 0.25, 0.3];
 
 function App() {
   const [dashboard, setDashboard] = useState({
@@ -29,6 +30,7 @@ function App() {
   const [selected, setSelected] = useState(null);
   const [tab, setTab] = useState("overview");
   const [modal, setModal] = useState(null);
+  const [experimentPreset, setExperimentPreset] = useState(null);
   const [toast, setToast] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -52,6 +54,28 @@ function App() {
   function openExperiment(id) {
     setSelected(id);
   }
+
+  function openExperimentForm(preset = null) {
+    setExperimentPreset(preset);
+    setModal("experiment");
+  }
+
+  function reuseExperimentSettings(experiment) {
+    const datasetAvailable = dashboard.datasets.some(({ id }) => id === experiment.dataset_id);
+    openExperimentForm({
+      datasetId: datasetAvailable ? experiment.dataset_id : "",
+      targetColumn: datasetAvailable ? experiment.target_column : "",
+      taskType: experiment.task_type,
+      testSize: experiment.test_size,
+      datasetAvailable,
+    });
+    setSelected(null);
+  }
+
+  const selectedTestSize = experimentPreset?.testSize;
+  const testSizeOptions = Number.isFinite(selectedTestSize) && !testSizes.includes(selectedTestSize)
+    ? [...testSizes, selectedTestSize].sort((first, second) => first - second)
+    : testSizes;
 
   async function uploadDataset(event) {
     event.preventEvent?.();
@@ -135,7 +159,7 @@ function App() {
           </div>
           <div className="header-actions">
             <button className="icon-button" aria-label="Search"><Search size={18} /></button>
-            <button className="primary" onClick={() => setModal("experiment")}><Plus size={17} /> New experiment</button>
+            <button className="primary" onClick={() => openExperimentForm()}><Plus size={17} /> New experiment</button>
           </div>
         </header>
 
@@ -154,7 +178,7 @@ function App() {
               <p>Configure an experiment, train a benchmark suite, and export the best performing model.</p>
               <div className="hero-actions">
                 <button className="primary" onClick={() => setModal("dataset")}><Upload size={17} /> Upload dataset</button>
-                <button className="secondary" onClick={() => setModal("experiment")}>Launch experiment <ArrowUpRight size={16} /></button>
+                <button className="secondary" onClick={() => openExperimentForm()}>Launch experiment <ArrowUpRight size={16} /></button>
               </div>
             </div>
             <div className="visual">
@@ -208,19 +232,24 @@ function App() {
         <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setModal(null)}>
           <form className="modal" onSubmit={launchExperiment}>
             <div className="modal-head"><div><span>NEW TRAINING RUN</span><h2>Create experiment</h2></div><button type="button" onClick={() => setModal(null)}>×</button></div>
-            <label>Experiment name<input name="name" placeholder="Churn benchmark" required /></label>
-            <label>Dataset<select name="dataset_id" required><option value="">Select dataset</option>{dashboard.datasets.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-            <label>Target column<input name="target_column" placeholder="Exact CSV column name" required /></label>
+            {experimentPreset && <p>{experimentPreset.datasetAvailable
+              ? "Review the copied settings before starting a new run."
+              : "The original dataset is unavailable. Choose a dataset and target column before starting."}</p>}
+            <label>Experiment name<input name="name" placeholder="Churn benchmark" autoFocus={Boolean(experimentPreset)} required /></label>
+            <label>Dataset<select name="dataset_id" defaultValue={experimentPreset?.datasetId ?? ""} required><option value="">Select dataset</option>{dashboard.datasets.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+            <label>Target column<input name="target_column" placeholder="Exact CSV column name" defaultValue={experimentPreset?.targetColumn ?? ""} required /></label>
             <div className="field-row">
-              <label>Task<select name="task_type"><option value="classification">Classification</option><option value="regression">Regression</option></select></label>
-              <label>Test size<select name="test_size"><option value="0.2">20%</option><option value="0.25">25%</option><option value="0.3">30%</option></select></label>
+              <label>Task<select name="task_type" defaultValue={experimentPreset?.taskType ?? "classification"}><option value="classification">Classification</option><option value="regression">Regression</option></select></label>
+              <label>Test size<select name="test_size" defaultValue={selectedTestSize ?? 0.2}>{testSizeOptions.map((value) => (
+                <option key={value} value={value}>{value.toLocaleString(undefined, { style: "percent", maximumFractionDigits: 4 })}</option>
+              ))}</select></label>
             </div>
             <button className="primary wide" disabled={busy || !dashboard.datasets.length}>{busy ? "Starting..." : "Start training"}</button>
           </form>
         </div>
       )}
 
-      {selected !== null && <ExperimentDetails key={selected} id={selected} onClose={() => setSelected(null)} />}
+      {selected !== null && <ExperimentDetails key={selected} id={selected} onClose={() => setSelected(null)} onUseSettings={reuseExperimentSettings} />}
       {toast && <div className="toast">{toast}</div>}
     </div>
   );
