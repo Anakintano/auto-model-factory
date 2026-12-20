@@ -231,7 +231,7 @@ def train_experiment(experiment_id: int):
         y = y.dropna()
         X = X.loc[y.index]
 
-        numeric = X.select_dtypes(include=["number"]).columns.tolist()
+        numeric = X.select_dtypes(include=["number", "bool"]).columns.tolist()
         categorical = [column for column in X.columns if column not in numeric]
 
         transformers = []
