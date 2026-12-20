@@ -9,6 +9,20 @@ services:
       - ./data:/app/data
       - ./artifacts:/app/artifacts
       - ./uploads:/app/uploads
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          from http.client import HTTPConnection;
+          connection = HTTPConnection("127.0.0.1", 8000, timeout=2);
+          connection.request("GET", "/api/health");
+          raise SystemExit(connection.getresponse().status != 200)
+      interval: 5s
+      timeout: 3s
+      retries: 24
+      start_period: 15s
 
   web:
     build:
@@ -16,4 +30,5 @@ services:
     ports:
       - "5173:80"
     depends_on:
-      - api
+      api:
+        condition: service_healthy
