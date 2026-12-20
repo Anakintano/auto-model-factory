@@ -30,7 +30,7 @@ export default function ExperimentDetails({ id, onClose }) {
     let timer;
     async function load() {
       try {
-        const response = await fetch(`/api/experiments/${id}`, { signal: controller.signal });
+        const response = await fetch(`/api/experiments/${id}?include_split=true`, { signal: controller.signal });
         if (!response.ok) throw new Error();
         const data = await response.json();
         if (data.id !== id || !Array.isArray(data.runs)) throw new Error();
@@ -60,6 +60,7 @@ export default function ExperimentDetails({ id, onClose }) {
       {error && (
         <div role="alert">{error} <button type="button" className="text-button" onClick={() => { setError(""); setAttempt(attempt + 1); }}>Retry</button></div>
       )}
+      <SplitEstimate estimate={experiment?.split_estimate} />
       {experiment && <>
         <p><strong>{experiment.status}</strong> · {experiment.task_type} · Target: {experiment.target_column}</p>
         {experiment.error && <p>Training error: {experiment.error}</p>}
@@ -92,5 +93,20 @@ export default function ExperimentDetails({ id, onClose }) {
         ) : <p>{isTraining(experiment.status) ? "Waiting for the first model to finish." : "No fitted models were recorded."}</p>}
       </>}
     </dialog>
+  );
+}
+
+
+function SplitEstimate({ estimate }) {
+  if (!estimate) return null;
+  const { labeled_rows: labeled, training_rows: training, holdout_rows: holdout } = estimate;
+  if (![labeled, training, holdout].every((count) => Number.isSafeInteger(count) && count >= 0) ||
+      training + holdout !== labeled) return null;
+
+  return (
+    <p>
+      <strong>Estimated data split:</strong>{" "}
+      {labeled.toLocaleString()} labeled rows · {training.toLocaleString()} training · {holdout.toLocaleString()} holdout.
+    </p>
   );
 }
