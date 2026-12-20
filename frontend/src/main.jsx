@@ -34,7 +34,7 @@ function App() {
 
   async function refresh() {
     try {
-      const response = await fetch(`${api}/api/dashboard`);
+      const response = await fetch(`${api}/api/dashboard?include_dataset_profiles=false`);
       if (!response.ok) throw new Error("Dashboard request failed");
       setDashboard(await response.json());
       setDashboardStatus("ready");

@@ -30,7 +30,7 @@ from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, defer
 
 from .database import SessionLocal, engine
 from .models import Base, Dataset, Experiment, ModelRun
@@ -73,9 +73,12 @@ def health():
 
 
 @app.get("/api/dashboard")
-def dashboard():
+def dashboard(include_dataset_profiles: bool = True):
     with SessionLocal() as db:
-        datasets = db.scalars(select(Dataset).order_by(Dataset.created_at.desc())).all()
+        dataset_query = select(Dataset).order_by(Dataset.created_at.desc())
+        if not include_dataset_profiles:
+            dataset_query = dataset_query.options(defer(Dataset.profile_json, raiseload=True))
+        datasets = db.scalars(dataset_query).all()
         experiments = db.scalars(select(Experiment).order_by(Experiment.created_at.desc())).all()
         runs = db.scalars(select(ModelRun)).all()
         return {
