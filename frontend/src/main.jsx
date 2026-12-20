@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Activity,
@@ -27,6 +27,8 @@ function App() {
   });
   const [selected, setSelected] = useState(null);
   const [tab, setTab] = useState("overview");
+  const [experimentQuery, setExperimentQuery] = useState("");
+  const searchInput = useRef(null);
   const [modal, setModal] = useState(null);
   const [toast, setToast] = useState("");
   const [busy, setBusy] = useState(false);
@@ -54,6 +56,15 @@ function App() {
   );
 
   const showAllExperiments = tab === "runs";
+  const searchTerm = experimentQuery.trim().toLowerCase();
+  const visibleExperiments = searchTerm
+    ? dashboard.experiments.filter(({ name }) => name.toLowerCase().includes(searchTerm))
+    : showAllExperiments ? dashboard.experiments : dashboard.experiments.slice(0, 5);
+
+  function clearExperimentSearch() {
+    setExperimentQuery("");
+    searchInput.current?.focus();
+  }
 
   async function openExperiment(id) {
     setSelected(id);
@@ -142,7 +153,7 @@ function App() {
             <h1>Good morning</h1>
           </div>
           <div className="header-actions">
-            <button className="icon-button" aria-label="Search"><Search size={18} /></button>
+            <button className="icon-button" aria-label="Search experiments" onClick={() => searchInput.current?.focus()}><Search size={18} aria-hidden="true" /></button>
             <button className="primary" onClick={() => setModal("experiment")}><Plus size={17} /> New experiment</button>
           </div>
         </header>
@@ -184,15 +195,38 @@ function App() {
           <section className="lower-grid">
             <div className="panel experiments-panel">
               <div className="panel-head">
-                <div><h3>{showAllExperiments ? "All experiments" : "Recent experiments"}</h3><p>{showAllExperiments ? "All training runs" : "Latest training runs"}</p></div>
-                {dashboard.experiments.length > 5 && (
+                <div><h3>{searchTerm ? "Matching experiments" : showAllExperiments ? "All experiments" : "Recent experiments"}</h3><p>{searchTerm ? "Results from all training runs" : showAllExperiments ? "All training runs" : "Latest training runs"}</p></div>
+                {!searchTerm && dashboard.experiments.length > 5 && (
                   <button className="text-button" aria-expanded={showAllExperiments} aria-controls="experiment-results" onClick={() => setTab(showAllExperiments ? "overview" : "runs")}>
                     {showAllExperiments ? "Show recent" : "View all"} <ArrowUpRight size={14} />
                   </button>
                 )}
               </div>
+              <div className="experiment-search" role="search" aria-label="Experiments">
+                <label>Search experiment names
+                  <input
+                    type="search"
+                    ref={searchInput}
+                    value={experimentQuery}
+                    aria-controls="experiment-results"
+                    onChange={(event) => setExperimentQuery(event.currentTarget.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Escape" && experimentQuery) {
+                        event.preventDefault();
+                        clearExperimentSearch();
+                      }
+                    }}
+                  />
+                </label>
+                {experimentQuery && <button type="button" className="text-button" onClick={clearExperimentSearch}>Clear search</button>}
+              </div>
               <div id="experiment-results">
-                <ExperimentTable experiments={showAllExperiments ? dashboard.experiments : dashboard.experiments.slice(0, 5)} onSelect={openExperiment} />
+                <p className="experiment-search-status" role="status">{searchTerm && (visibleExperiments.length
+                  ? `${visibleExperiments.length} matching experiment${visibleExperiments.length === 1 ? "" : "s"}`
+                  : "No experiments match. Try another name or clear the search.")}</p>
+                {(!searchTerm || visibleExperiments.length > 0) && (
+                  <ExperimentTable experiments={visibleExperiments} onSelect={openExperiment} />
+                )}
               </div>
             </div>
 
