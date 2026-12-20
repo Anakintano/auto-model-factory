@@ -4,10 +4,11 @@ import threading
 import time
 from datetime import datetime
 from pathlib import Path
+from typing import Annotated
 
 import joblib
 import pandas as pd
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
@@ -126,6 +127,23 @@ async def upload_dataset(file: UploadFile = File(...), name: str = Form("")):
         db.commit()
         db.refresh(dataset)
         return serialize_row(dataset)
+
+
+@app.get("/api/datasets")
+def list_datasets(
+    limit: Annotated[
+        int | None,
+        Query(ge=1, le=100, description="Maximum number of recent datasets to return. Omit for all."),
+    ] = None,
+):
+    """List dataset summaries, newest first, without loading profiles or experiments."""
+    query = select(Dataset.id, Dataset.name, Dataset.rows, Dataset.columns).order_by(
+        Dataset.created_at.desc(), Dataset.id.desc()
+    )
+    if limit is not None:
+        query = query.limit(limit)
+    with SessionLocal() as db:
+        return [dict(row) for row in db.execute(query).mappings()]
 
 
 @app.get("/api/datasets/{dataset_id}")
