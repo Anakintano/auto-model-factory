@@ -151,6 +151,9 @@ def create_experiment(request: ExperimentRequest):
         if not dataset:
             raise HTTPException(404, "Dataset not found.")
 
+        if not any(column["name"] == request.target_column for column in json.loads(dataset.profile_json)):
+            raise HTTPException(400, f"Target column '{request.target_column}' does not exist.")
+
         metric = "f1_macro" if request.task_type == "classification" else "r2"
         experiment = Experiment(
             name=request.name.strip() or f"Experiment {datetime.utcnow():%H:%M}",
