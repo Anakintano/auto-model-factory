@@ -258,6 +258,11 @@ def train_experiment(experiment_id: int):
                 ("Gradient Boosting", GradientBoostingClassifier(random_state=42)),
             ]
         else:
+            if y_test.nunique() < 2:
+                raise ValueError(
+                    "R² is undefined when all test targets are identical. "
+                    "Change the test size or add more varied labeled rows."
+                )
             estimators = [
                 ("Ridge Regression", Ridge()),
                 ("Random Forest", RandomForestRegressor(n_estimators=100, random_state=42)),
