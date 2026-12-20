@@ -29,6 +29,7 @@ from sklearn.metrics import (
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.utils.multiclass import type_of_target
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -231,6 +232,9 @@ def train_experiment(experiment_id: int):
         y = y.dropna()
         X = X.loc[y.index]
 
+        if experiment.task_type == "classification" and y.nunique() < 2:
+            raise ValueError("Classification requires at least two distinct target classes in labeled rows.")
+
         numeric = X.select_dtypes(include=["number"]).columns.tolist()
         categorical = [column for column in X.columns if column not in numeric]
 
@@ -252,6 +256,11 @@ def train_experiment(experiment_id: int):
         )
 
         if experiment.task_type == "classification":
+            if type_of_target(y) in {"binary", "multiclass"} and y_train.nunique() < y.nunique():
+                raise ValueError(
+                    "The training split excludes at least one target class. "
+                    "Try a smaller test size or add more labeled rows for rare classes."
+                )
             estimators = [
                 ("Logistic Regression", LogisticRegression(max_iter=500)),
                 ("Random Forest", RandomForestClassifier(n_estimators=100, random_state=42)),
