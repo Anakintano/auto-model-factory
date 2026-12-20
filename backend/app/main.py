@@ -100,7 +100,12 @@ async def upload_dataset(file: UploadFile = File(...), name: str = Form("")):
     except Exception as exc:
         raise HTTPException(400, f"Could not read CSV: {exc}") from exc
 
-    if frame.empty:
+    if frame.empty or not any(
+        column.astype("string").str.strip().ne("").any()
+        if pd.api.types.is_string_dtype(column.dtype)
+        else column.notna().any()
+        for _, column in frame.items()
+    ):
         raise HTTPException(400, "The dataset is empty.")
 
     profile = []
