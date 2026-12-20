@@ -19,6 +19,7 @@ import "./styles.css";
 const api = "";
 
 function App() {
+  const [dashboardStatus, setDashboardStatus] = useState("loading");
   const [dashboard, setDashboard] = useState({
     datasets: [],
     experiments: [],
@@ -32,8 +33,14 @@ function App() {
   const [busy, setBusy] = useState(false);
 
   async function refresh() {
-    const response = await fetch(`${api}/api/dashboard`);
-    if (response.ok) setDashboard(await response.json());
+    try {
+      const response = await fetch(`${api}/api/dashboard`);
+      if (!response.ok) throw new Error("Dashboard request failed");
+      setDashboard(await response.json());
+      setDashboardStatus("ready");
+    } catch {
+      setDashboardStatus((status) => status === "ready" ? status : "error");
+    }
   }
 
   useEffect(() => {
@@ -116,7 +123,7 @@ function App() {
 
         <nav>
           <button className="nav-item active"><Boxes size={18} /><span>Workspace</span></button>
-          <button className="nav-item" onClick={() => setModal("dataset")}><Database size={18} /><span>Datasets</span><b>{dashboard.datasets.length}</b></button>
+          <button className="nav-item" onClick={() => setModal("dataset")}><Database size={18} /><span>Datasets</span>{dashboardStatus === "ready" && <b>{dashboard.datasets.length}</b>}</button>
           <button className="nav-item" onClick={() => setTab("runs")}><Activity size={18} /><span>Experiments</span></button>
           <button className="nav-item"><Layers3 size={18} /><span>Models</span></button>
         </nav>
@@ -125,7 +132,7 @@ function App() {
           <div className="usage-card">
             <div className="usage-head"><span>Compute</span><strong>Local</strong></div>
             <div className="usage-track"><div /></div>
-            <small>{dashboard.modelCount} trained models</small>
+            {dashboardStatus === "ready" && <small>{dashboard.modelCount} trained models</small>}
           </div>
           <div className="profile">
             <div className="avatar">AM</div>
@@ -146,7 +153,18 @@ function App() {
           </div>
         </header>
 
-        <div className="content">
+        {dashboardStatus !== "ready" && (
+          <div className="content">
+            <div className="panel empty-state">
+              <strong role="status">{dashboardStatus === "error" ? "Could not load the dashboard." : "Loading dashboard…"}</strong>
+              {dashboardStatus === "error" && (
+                <button type="button" className="secondary" onClick={refresh}>Retry dashboard</button>
+              )}
+            </div>
+          </div>
+        )}
+
+        <div className="content" hidden={dashboardStatus !== "ready"}>
           <section className="stats-grid">
             <StatCard label="Datasets" value={dashboard.datasets.length} icon={<Database />} tone="blue" />
             <StatCard label="Experiments" value={dashboard.experiments.length} icon={<Activity />} tone="violet" />
