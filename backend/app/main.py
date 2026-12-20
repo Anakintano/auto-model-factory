@@ -208,7 +208,7 @@ def get_experiment(experiment_id: int):
 def download_model(run_id: int):
     with SessionLocal() as db:
         run = db.get(ModelRun, run_id)
-        if not run or not run.artifact_path or not Path(run.artifact_path).exists():
+        if not run or not run.artifact_path or not Path(run.artifact_path).is_file():
             raise HTTPException(404, "Model artifact not found.")
         return FileResponse(run.artifact_path, filename=f"{run.model_name.lower().replace(' ', '-')}.joblib")
 

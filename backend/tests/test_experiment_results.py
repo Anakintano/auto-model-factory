@@ -103,6 +103,32 @@ class ExperimentResultsTest(unittest.TestCase):
                 ], expected)
         self.assertEqual(await get(app, "/api/experiments/999"), (404, {"detail": "Experiment not found."}))
 
+        placeholder = Path("artifacts/placeholder.joblib")
+        placeholder.mkdir()
+        unavailable = [
+            ("no artifact", None),
+            ("missing file", "artifacts/missing.joblib"),
+            ("directory instead of a file", str(placeholder)),
+        ]
+        with SessionLocal.begin() as db:
+            runs = [
+                ModelRun(
+                    experiment_id=regression_id, model_name=label, metric_name="R2",
+                    metric_value=0.0, training_seconds=0.1, artifact_path=path,
+                )
+                for label, path in unavailable
+            ]
+            db.add_all(runs)
+            db.flush()
+            cases = [("unknown run", 999), *((run.model_name, run.id) for run in runs)]
+
+        for label, run_id in cases:
+            with self.subTest(download=label):
+                self.assertEqual(
+                    await get(app, f"/api/runs/{run_id}/download"),
+                    (404, {"detail": "Model artifact not found."}),
+                )
+
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["--isolated"]:
