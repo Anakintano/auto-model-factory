@@ -256,6 +256,11 @@ def train_experiment(experiment_id: int):
         )
 
         if experiment.task_type == "classification":
+            if pd.api.types.is_string_dtype(y) and y.str.strip().eq("").any():
+                raise ValueError(
+                    "Classification target contains whitespace-only labels. "
+                    "Clear those cells to skip their rows, or enter a nonblank class label."
+                )
             target_type = type_of_target(y)
             if target_type == "continuous":
                 raise ValueError(
