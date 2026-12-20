@@ -36,6 +36,8 @@ from sqlalchemy.orm import Session
 from .database import SessionLocal, engine
 from .models import Base, Dataset, Experiment, ModelRun
 
+HOLDOUT_OPTIONS = {"random_state": 42, "shuffle": True, "stratify": None}
+
 os.makedirs("data", exist_ok=True)
 os.makedirs("artifacts", exist_ok=True)
 os.makedirs("uploads", exist_ok=True)
@@ -214,7 +216,10 @@ def list_experiments():
 
 @app.get("/api/experiments/{experiment_id}")
 def get_experiment(experiment_id: int, include_split: bool = False):
-    """Pass include_split=true to estimate train and holdout sizes from the saved CSV profile."""
+    """Pass include_split=true for split size estimates and the current trainer's split policy.
+
+    The policy is not a historical record of how an older artifact was fitted.
+    """
     with SessionLocal() as db:
         experiment = db.get(Experiment, experiment_id)
         if not experiment:
@@ -228,6 +233,12 @@ def get_experiment(experiment_id: int, include_split: bool = False):
         item["runs"] = [serialize_row(run) for run in runs]
         if include_split:
             item["split_estimate"] = estimate_experiment_split(experiment, db.get(Dataset, experiment.dataset_id))
+            item["current_split_policy"] = {
+                "method": "single_holdout",
+                "random_state": HOLDOUT_OPTIONS["random_state"],
+                "shuffle": HOLDOUT_OPTIONS["shuffle"],
+                "stratified": HOLDOUT_OPTIONS["stratify"] is not None,
+            }
         return item
 
 
@@ -275,7 +286,7 @@ def train_experiment(experiment_id: int):
 
         preprocessor = ColumnTransformer(transformers)
         X_train, X_test, y_train, y_test = train_test_split(
-            X, y, test_size=experiment.test_size, random_state=42
+            X, y, test_size=experiment.test_size, **HOLDOUT_OPTIONS
         )
 
         if experiment.task_type == "classification":
