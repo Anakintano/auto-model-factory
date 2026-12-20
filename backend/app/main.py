@@ -213,8 +213,8 @@ def list_experiments():
 
 
 @app.get("/api/experiments/{experiment_id}")
-def get_experiment(experiment_id: int, include_split: bool = False):
-    """Pass include_split=true to estimate train and holdout sizes from the saved CSV profile."""
+def get_experiment(experiment_id: int, include_split: bool = False, include_dataset: bool = False):
+    """Opt in to split estimates or a summary of the currently saved dataset."""
     with SessionLocal() as db:
         experiment = db.get(Experiment, experiment_id)
         if not experiment:
@@ -226,8 +226,15 @@ def get_experiment(experiment_id: int, include_split: bool = False):
         ).all()
         item = serialize_row(experiment)
         item["runs"] = [serialize_row(run) for run in runs]
+        dataset = db.get(Dataset, experiment.dataset_id) if include_split or include_dataset else None
         if include_split:
-            item["split_estimate"] = estimate_experiment_split(experiment, db.get(Dataset, experiment.dataset_id))
+            item["split_estimate"] = estimate_experiment_split(experiment, dataset)
+        if include_dataset:
+            item["dataset"] = (
+                {"id": dataset.id, "name": dataset.name, "rows": dataset.rows, "columns": dataset.columns}
+                if dataset is not None
+                else None
+            )
         return item
 
 
