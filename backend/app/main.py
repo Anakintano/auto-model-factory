@@ -264,6 +264,12 @@ def train_experiment(experiment_id: int):
                 ("Gradient Boosting", GradientBoostingRegressor(random_state=42)),
             ]
 
+        if not X_train.notna().any().any():
+            raise ValueError(
+                "The training split has no non-missing feature values. "
+                "Add a populated feature column or change the test size."
+            )
+
         for index, (model_name, estimator) in enumerate(estimators, start=1):
             started = time.time()
             pipeline = Pipeline([("preprocess", preprocessor), ("model", estimator)])
