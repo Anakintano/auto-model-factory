@@ -53,9 +53,10 @@ function App() {
     [dashboard.experiments, selected]
   );
 
+  const showAllExperiments = tab === "runs";
+
   async function openExperiment(id) {
     setSelected(id);
-    setTab("overview");
     const response = await fetch(`${api}/api/experiments/${id}`);
     if (response.ok) await response.json();
   }
@@ -115,9 +116,9 @@ function App() {
         </div>
 
         <nav>
-          <button className="nav-item active"><Boxes size={18} /><span>Workspace</span></button>
+          <button className={`nav-item${showAllExperiments ? "" : " active"}`} aria-current={showAllExperiments ? undefined : "page"} onClick={() => setTab("overview")}><Boxes size={18} /><span>Workspace</span></button>
           <button className="nav-item" onClick={() => setModal("dataset")}><Database size={18} /><span>Datasets</span><b>{dashboard.datasets.length}</b></button>
-          <button className="nav-item" onClick={() => setTab("runs")}><Activity size={18} /><span>Experiments</span></button>
+          <button className={`nav-item${showAllExperiments ? " active" : ""}`} aria-current={showAllExperiments ? "page" : undefined} onClick={() => setTab("runs")}><Activity size={18} /><span>Experiments</span></button>
           <button className="nav-item"><Layers3 size={18} /><span>Models</span></button>
         </nav>
 
@@ -137,7 +138,7 @@ function App() {
       <main>
         <header className="topbar">
           <div>
-            <div className="breadcrumb">Workspace <span>/</span> Overview</div>
+            <div className="breadcrumb">Workspace <span>/</span> {showAllExperiments ? "Experiments" : "Overview"}</div>
             <h1>Good morning</h1>
           </div>
           <div className="header-actions">
@@ -183,10 +184,16 @@ function App() {
           <section className="lower-grid">
             <div className="panel experiments-panel">
               <div className="panel-head">
-                <div><h3>Recent experiments</h3><p>Latest training runs</p></div>
-                <button className="text-button" onClick={() => setTab("runs")}>View all <ArrowUpRight size={14} /></button>
+                <div><h3>{showAllExperiments ? "All experiments" : "Recent experiments"}</h3><p>{showAllExperiments ? "All training runs" : "Latest training runs"}</p></div>
+                {dashboard.experiments.length > 5 && (
+                  <button className="text-button" aria-expanded={showAllExperiments} aria-controls="experiment-results" onClick={() => setTab(showAllExperiments ? "overview" : "runs")}>
+                    {showAllExperiments ? "Show recent" : "View all"} <ArrowUpRight size={14} />
+                  </button>
+                )}
               </div>
-              <ExperimentTable experiments={dashboard.experiments} onSelect={openExperiment} />
+              <div id="experiment-results">
+                <ExperimentTable experiments={showAllExperiments ? dashboard.experiments : dashboard.experiments.slice(0, 5)} onSelect={openExperiment} />
+              </div>
             </div>
 
             <div className="panel dataset-panel">
@@ -248,7 +255,7 @@ function ExperimentTable({ experiments, onSelect }) {
   return (
     <div className="experiment-table">
       <div className="table-head"><span>Experiment</span><span>Status</span><span>Progress</span><span /></div>
-      {experiments.slice(0, 5).map((experiment) => (
+      {experiments.map((experiment) => (
         <button className="table-row" key={experiment.id} onClick={() => onSelect(experiment.id)}>
           <div className="experiment-name"><div className="experiment-icon"><Zap size={15} /></div><div><strong>{experiment.name}</strong><small>{experiment.task_type}</small></div></div>
           <StatusBadge status={experiment.status} />
