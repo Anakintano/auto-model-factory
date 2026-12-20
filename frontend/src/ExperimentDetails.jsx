@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { baselineComparisonLabels } from "./baseline-comparisons";
 import "./experiment-details.css";
 import { runMetricsCsv } from "./run-metrics-csv";
 
@@ -50,6 +51,8 @@ export default function ExperimentDetails({ id, onClose }) {
   const runs = experiment?.runs ?? [];
   const displayedRuns = sortBy === "time" ? [...runs].sort(byShortestTime) : runs;
 
+  const comparisons = baselineComparisonLabels(experiment);
+
   return (
     <dialog ref={dialog} className="run-details" aria-labelledby="run-title" onClose={onClose}>
       <header className="modal-head">
@@ -81,7 +84,10 @@ export default function ExperimentDetails({ id, onClose }) {
             <ol>{displayedRuns.map((run) => (
               <li key={run.id}>
                 <strong>{run.model_name}</strong>
-                <span>{run.metric_name}: {Number.isFinite(run.metric_value) ? run.metric_value.toFixed(4) : "Unavailable"}</span>
+                <span>
+                  {run.metric_name}: {Number.isFinite(run.metric_value) ? run.metric_value.toFixed(4) : "Unavailable"}
+                  {comparisons.has(run) && ` · ${comparisons.get(run)}`}
+                </span>
                 <span>Run time: {runTime(run) === null ? "Unavailable" : `${runTime(run).toFixed(3)} s`}</span>
                 {run.artifact_path && Number.isSafeInteger(run.id) && run.id > 0
                   ? <a href={`/api/runs/${run.id}/download`} download aria-label={`Download ${run.model_name}`}>Download model</a>
