@@ -265,9 +265,10 @@ def train_experiment(experiment_id: int):
             ]
 
         for index, (model_name, estimator) in enumerate(estimators, start=1):
-            started = time.time()
             pipeline = Pipeline([("preprocess", preprocessor), ("model", estimator)])
+            started = time.perf_counter()
             pipeline.fit(X_train, y_train)
+            training_seconds = time.perf_counter() - started
             predictions = pipeline.predict(X_test)
 
             if experiment.task_type == "classification":
@@ -297,7 +298,7 @@ def train_experiment(experiment_id: int):
                     model_name=model_name,
                     metric_name=metric_name,
                     metric_value=float(metric_value),
-                    training_seconds=float(time.time() - started),
+                    training_seconds=training_seconds,
                     artifact_path=artifact_path,
                     feature_importance_json=json.dumps(importance),
                 ))
