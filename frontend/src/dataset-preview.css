@@ -15,3 +15,6 @@
 .dataset-preview th, .dataset-preview td { padding: .55rem .5rem; border-bottom: 1px solid #e8ecf2; text-align: left; }
 .dataset-preview thead { background: #f4f6fa; }
 .dataset-preview .text-button { display: inline; }
+.dataset-rename { display:flex;flex-wrap:wrap;align-items:flex-end;gap:.5rem; }
+.dataset-rename label { display:grid;flex:1 1 12rem;gap:.25rem;min-width:0;font-size:.875rem; }
+.dataset-rename input { width:100%;min-width:0;min-height:38px;padding:0 .625rem;border:1px solid #d5dae5;border-radius:8px;font:inherit; }

@@ -83,6 +83,13 @@ function App() {
     setToast("Dataset uploaded successfully");
   }
 
+  function showDatasetName(id, name) {
+    setDashboard((current) => ({
+      ...current,
+      datasets: current.datasets.map((dataset) => dataset.id === id ? { ...dataset, name } : dataset),
+    }));
+  }
+
   async function launchExperiment(event) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -203,7 +210,7 @@ function App() {
       </main>
 
       {previewDataset !== null && (
-        <DatasetPreview key={previewDataset} id={previewDataset} onClose={() => setPreviewDataset(null)} />
+        <DatasetPreview key={previewDataset} id={previewDataset} onClose={() => setPreviewDataset(null)} onRename={showDatasetName} />
       )}
 
       {modal === "dataset" && (
